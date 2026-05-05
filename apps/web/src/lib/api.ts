@@ -128,4 +128,12 @@ export const api = {
     end: (id: string) =>
       apiFetch<Session>(`/api/v1/sessions/${id}/end`, { method: "POST" }),
   },
+
+  voice: {
+    token: (sessionId: string) =>
+      apiFetch<{ token: string; url: string; roomName: string }>(
+        `/api/v1/sessions/${sessionId}/voice/token`,
+        { method: "POST" }
+      ),
+  },
 };

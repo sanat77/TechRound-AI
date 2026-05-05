@@ -6,6 +6,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage.js";
 import SetupPage from "./pages/SetupPage.js";
 import SessionListPage from "./pages/SessionListPage.js";
 import SessionDetailPage from "./pages/SessionDetailPage.js";
+import InterviewRoomPage from "./pages/InterviewRoomPage.js";
 import { AuthProvider, useAuth } from "./lib/AuthContext.js";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -44,6 +45,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <SessionDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/sessions/:id/room"
+            element={
+              <RequireAuth>
+                <InterviewRoomPage />
               </RequireAuth>
             }
           />

@@ -18,3 +18,8 @@ build/
 
 # CDK
 cdk.out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

@@ -77,8 +77,7 @@ export default function SessionDetailPage() {
         )}
         {session.status === "ACTIVE" && (
           <>
-            {/* TODO(M2): wire to LiveKit room join */}
-            <button disabled style={{ opacity: 0.4 }}>Join voice room (M2)</button>
+            <button onClick={() => navigate(`/sessions/${id}/room`)}>Join voice room</button>
             <button onClick={handleEnd} disabled={loading}
               style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 4, cursor: "pointer" }}>
               {loading ? "Ending…" : "End session"}

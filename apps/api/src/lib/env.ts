@@ -18,4 +18,7 @@ export const env = {
   COGNITO_USER_POOL_ID: requireEnv("COGNITO_USER_POOL_ID"),
   COGNITO_CLIENT_ID: requireEnv("COGNITO_CLIENT_ID"),
   COGNITO_REGION: optional("COGNITO_REGION", "us-east-1"),
+  LIVEKIT_API_KEY: requireEnv("LIVEKIT_API_KEY"),
+  LIVEKIT_API_SECRET: requireEnv("LIVEKIT_API_SECRET"),
+  LIVEKIT_URL: requireEnv("LIVEKIT_URL"),
 } as const;
