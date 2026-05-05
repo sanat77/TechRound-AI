@@ -1,0 +1,23 @@
+{
+  "name": "@techround/cdk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "cdk": "cdk",
+    "deploy": "cdk deploy --all",
+    "diff": "cdk diff",
+    "synth": "cdk synth"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.143.0",
+    "constructs": "10.3.0"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.143.0",
+    "ts-node": "10.9.2",
+    "typescript": "5.4.5",
+    "@types/node": "20.12.12"
+  }
+}

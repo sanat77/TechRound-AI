@@ -1,0 +1,79 @@
+import * as cdk from "aws-cdk-lib";
+import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as path from "path";
+import type { Construct } from "constructs";
+
+export interface CognitoConstructProps {
+  stage: string;
+  usersTable: dynamodb.Table;
+}
+
+export class CognitoConstruct extends cdk.NestedStack {
+  public readonly userPool: cognito.UserPool;
+  public readonly userPoolClient: cognito.UserPoolClient;
+
+  constructor(scope: Construct, id: string, props: CognitoConstructProps) {
+    super(scope, id);
+
+    const { stage, usersTable } = props;
+
+    // ── Post Confirmation Lambda ──────────────────────────────────────────────
+    const postConfirmationFn = new lambda.Function(this, "PostConfirmationFn", {
+      functionName: `techround-${stage}-post-confirmation`,
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: "post-confirmation.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../lambdas")),
+      environment: {
+        USERS_TABLE_NAME: usersTable.tableName,
+      },
+    });
+
+    usersTable.grantWriteData(postConfirmationFn);
+
+    // ── User Pool ─────────────────────────────────────────────────────────────
+    this.userPool = new cognito.UserPool(this, "UserPool", {
+      userPoolName: `techround-${stage}`,
+      selfSignUpEnabled: true,
+      signInAliases: { email: true },
+      autoVerify: { email: true },
+      userVerification: {
+        emailSubject: "Verify your TechRound AI account",
+        emailBody: "Click the link below to verify your email address.\n\n{##Verify Email##}",
+        emailStyle: cognito.VerificationEmailStyle.LINK,
+      },
+      passwordPolicy: {
+        minLength: 8,
+        requireLowercase: true,
+        requireUppercase: false,
+        requireDigits: true,
+        requireSymbols: false,
+      },
+      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      lambdaTriggers: {
+        postConfirmation: postConfirmationFn,
+      },
+    });
+
+    // ── Domain (required for LINK-style email verification) ──────────────────
+    this.userPool.addDomain("CognitoDomain", {
+      cognitoDomain: {
+        domainPrefix: `techround-${stage}`,
+      },
+    });
+
+    // ── App Client ────────────────────────────────────────────────────────────
+    this.userPoolClient = this.userPool.addClient("WebClient", {
+      userPoolClientName: `techround-${stage}-web`,
+      authFlows: {
+        userSrp: true,
+        userPassword: true,
+      },
+      accessTokenValidity: cdk.Duration.hours(1),
+      refreshTokenValidity: cdk.Duration.days(7),
+      preventUserExistenceErrors: true,
+    });
+  }
+}

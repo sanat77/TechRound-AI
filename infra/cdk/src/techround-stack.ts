@@ -1,0 +1,54 @@
+import * as cdk from "aws-cdk-lib";
+import type { Construct } from "constructs";
+import { CognitoConstruct } from "./constructs/cognito";
+import { DynamoConstruct } from "./constructs/dynamo";
+
+export interface TechRoundStackProps extends cdk.StackProps {
+  stage: string;
+}
+
+export class TechRoundStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props: TechRoundStackProps) {
+    super(scope, id, props);
+
+    const { stage } = props;
+
+    // ── DynamoDB (must be created before Cognito — Lambda needs table ref) ───
+    const dynamo = new DynamoConstruct(this, "Dynamo", { stage });
+
+    // ── Cognito ──────────────────────────────────────────────────────────────
+    const cognito = new CognitoConstruct(this, "Cognito", {
+      stage,
+      usersTable: dynamo.usersTable,
+    });
+
+    // ── Outputs (consumed by API env vars) ───────────────────────────────────
+    new cdk.CfnOutput(this, "UserPoolId", {
+      value: cognito.userPool.userPoolId,
+      exportName: `TechRound-${stage}-UserPoolId`,
+    });
+
+    new cdk.CfnOutput(this, "UserPoolClientId", {
+      value: cognito.userPoolClient.userPoolClientId,
+      exportName: `TechRound-${stage}-UserPoolClientId`,
+    });
+
+    new cdk.CfnOutput(this, "UserPoolRegion", {
+      value: this.region,
+      exportName: `TechRound-${stage}-UserPoolRegion`,
+    });
+
+    new cdk.CfnOutput(this, "SessionsTableName", {
+      value: dynamo.sessionsTable.tableName,
+      exportName: `TechRound-${stage}-SessionsTableName`,
+    });
+
+    new cdk.CfnOutput(this, "UsersTableName", {
+      value: dynamo.usersTable.tableName,
+      exportName: `TechRound-${stage}-UsersTableName`,
+    });
+
+    // TODO(M5): add SQS + Lambda scoring worker construct
+    // TODO(M5): add S3 artifacts bucket construct
+  }
+}
