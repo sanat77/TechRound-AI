@@ -130,10 +130,10 @@ export const api = {
   },
 
   voice: {
-    token: (sessionId: string) =>
+    token: (sessionId: string, agent?: string) =>
       apiFetch<{ token: string; url: string; roomName: string }>(
         `/api/v1/sessions/${sessionId}/voice/token`,
-        { method: "POST" }
+        { method: "POST", body: JSON.stringify({ agent }) }
       ),
   },
 };

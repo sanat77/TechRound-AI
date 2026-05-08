@@ -77,7 +77,7 @@ export default function SessionDetailPage() {
         )}
         {session.status === "ACTIVE" && (
           <>
-            <button onClick={() => navigate(`/sessions/${id}/room`)}>Join voice room</button>
+            <button onClick={() => navigate(`/sessions/${id}/room?agent=leetcode`)}>Join voice room</button>
             <button onClick={handleEnd} disabled={loading}
               style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 4, cursor: "pointer" }}>
               {loading ? "Ending…" : "End session"}
