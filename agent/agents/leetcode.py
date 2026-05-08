@@ -1,3 +1,5 @@
+"""Leetcode-style DSA interviewer agent."""
+
 from livekit.agents import Agent
 
 
@@ -52,6 +54,16 @@ Reference their code directly — quote lines, point out bugs, discuss their app
 
 
 class LeetcodeAgent(Agent):
+    """DSA/algorithms interviewer. Presents a problem and guides the candidate.
+
+    Parameters
+    ----------
+    problem_context:
+        Optional problem description to append to the base instructions.
+        Use when you want the agent to present a specific problem instead of
+        picking one itself.
+    """
+
     def __init__(self, problem_context: str = "") -> None:
         instructions = INSTRUCTIONS
         if problem_context:

@@ -1,4 +1,19 @@
-import { useEffect, useState, useRef } from "react";
+/**
+ * Interview room: split-pane Monaco editor + voice panel connected to a
+ * LiveKit voice agent.
+ *
+ * Turn-taking model (mirrored by `agent/main.py`):
+ *   - Agent is speaking and the user types:
+ *       first keystroke sends "interrupt" (once per agent turn).
+ *   - User stops typing for VOICE_RESPONSE_DELAY_MS:
+ *       sends "code" → agent updates context and replies.
+ *   - User starts speaking into the mic:
+ *       sends "context" → agent updates context only; VAD endpointing will
+ *       trigger the reply when the user stops speaking.
+ */
+
+import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LiveKitRoom,
@@ -12,7 +27,71 @@ import {
 } from "@livekit/components-react";
 import "@livekit/components-styles";
 import Editor from "@monaco-editor/react";
+import {
+  VOICE_DATA_TOPIC,
+  VOICE_RESPONSE_DELAY_MS,
+  type VoiceMessage,
+} from "@techround/shared";
 import { api } from "../lib/api.js";
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+
+const DEFAULT_LANGUAGE = "javascript";
+const DEFAULT_CODE = "// Start coding here\n";
+
+const LANGUAGES = [
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "cpp", label: "C++" },
+  { value: "go", label: "Go" },
+] as const;
+
+type AgentState = ReturnType<typeof useVoiceAssistant>["state"];
+type AudioTrack = ReturnType<typeof useVoiceAssistant>["audioTrack"];
+
+// ─── Styles (grouped to avoid inline duplication) ────────────────────────────
+
+const styles = {
+  room: { display: "flex", height: "100vh" } as CSSProperties,
+  editorPane: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    borderRight: "1px solid #333",
+  } as CSSProperties,
+  editorToolbar: {
+    padding: "8px 12px",
+    background: "#1e1e1e",
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+  } as CSSProperties,
+  languageSelect: {
+    background: "#333",
+    color: "#fff",
+    border: "none",
+    padding: "4px 8px",
+    borderRadius: 4,
+  } as CSSProperties,
+  voicePane: {
+    width: 320,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 24,
+    padding: 24,
+  } as CSSProperties,
+  voiceStatus: { color: "#666", margin: 0, fontSize: 14 } as CSSProperties,
+  visualizer: { width: 200, height: 60 } as CSSProperties,
+  centerText: { padding: 32, textAlign: "center" } as CSSProperties,
+  errorText: { color: "red" } as CSSProperties,
+  waitingText: { textAlign: "center", marginTop: 60 } as CSSProperties,
+};
+
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface VoiceToken {
   token: string;
@@ -20,38 +99,44 @@ interface VoiceToken {
   roomName: string;
 }
 
+// ─── Page ────────────────────────────────────────────────────────────────────
+
 export default function InterviewRoomPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [connectionDetails, setConnectionDetails] = useState<VoiceToken | null>(null);
+  const [connection, setConnection] = useState<VoiceToken | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     const agent = searchParams.get("agent") || undefined;
-    api.voice.token(id, agent).then(setConnectionDetails).catch((err) => {
-      setError(err instanceof Error ? err.message : "Failed to get voice token");
-    });
+    api.voice
+      .token(id, agent)
+      .then(setConnection)
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Failed to get voice token"),
+      );
   }, [id, searchParams]);
 
   if (error) {
     return (
-      <main style={{ padding: 32, textAlign: "center" }}>
-        <p style={{ color: "red" }}>{error}</p>
+      <main style={styles.centerText}>
+        <p style={styles.errorText}>{error}</p>
         <button onClick={() => navigate(`/sessions/${id}`)}>← Back to session</button>
       </main>
     );
   }
-
-  if (!connectionDetails) return <p style={{ textAlign: "center", marginTop: 60 }}>Connecting to voice room…</p>;
+  if (!connection) {
+    return <p style={styles.waitingText}>Connecting to voice room…</p>;
+  }
 
   return (
     <LiveKitRoom
-      serverUrl={connectionDetails.url}
-      token={connectionDetails.token}
-      connect={true}
-      audio={true}
+      serverUrl={connection.url}
+      token={connection.token}
+      connect
+      audio
       style={{ height: "100vh" }}
       onDisconnected={() => navigate(`/sessions/${id}`)}
     >
@@ -61,123 +146,184 @@ export default function InterviewRoomPage() {
   );
 }
 
-const CODE_TOPIC = "code-update";
-const RESPONSE_DELAY = 3000; // ms after typing stops before asking agent to respond
+// ─── Active room (inside LiveKitRoom) ────────────────────────────────────────
 
 function ActiveRoom({ sessionId }: { sessionId: string }) {
   const navigate = useNavigate();
-  const { state, audioTrack } = useVoiceAssistant();
+  const { state: agentState, audioTrack } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
   const userIsSpeaking = useIsSpeaking(localParticipant);
 
-  const [code, setCode] = useState<string>("// Start coding here\n");
-  const [language, setLanguage] = useState("javascript");
+  const [code, setCode] = useState<string>(DEFAULT_CODE);
+  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
 
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendMessage = useSendVoiceMessage();
+
+  // Single ref to expose latest values to callbacks without re-running effects.
+  const latest = useRef({ code, language, agentState });
+  latest.current = { code, language, agentState };
+
+  // Debounce timer for the "code" message fired after typing stops.
+  const typingDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTypingDebounce = () => {
+    if (typingDebounceRef.current) {
+      clearTimeout(typingDebounceRef.current);
+      typingDebounceRef.current = null;
+    }
+  };
+
+  // Fire "interrupt" at most once per agent turn. Reset whenever the agent is
+  // not speaking so the next turn is interruptible again.
   const hasInterruptedRef = useRef(false);
+  useEffect(() => {
+    if (agentState !== "speaking") hasInterruptedRef.current = false;
+  }, [agentState]);
+
+  // When the user stops speaking, sync the latest code so the agent has it
+  // before VAD endpointing triggers its reply. We deliberately do NOT send
+  // anything while the user is still speaking — that would stall the agent's
+  // interruption pipeline and delay voice barge-in. Server-side VAD handles
+  // the actual "stop agent TTS" interrupt on its own.
   const wasSpeakingRef = useRef(false);
-  const codeRef = useRef(code);
-  const languageRef = useRef(language);
-  codeRef.current = code;
-  languageRef.current = language;
-
-  const { send } = useDataChannel(CODE_TOPIC);
-  const encoder = new TextEncoder();
-  const stateRef = useRef(state);
-  stateRef.current = state;
-
-  // FIX #4: Reset interrupt flag whenever agent is NOT speaking
-  // (covers: after user interrupts, after agent finishes, between turns)
   useEffect(() => {
-    if (state !== "speaking") {
-      hasInterruptedRef.current = false;
-    }
-  }, [state]);
-
-  // FIX #1: Use reliable mic-based speaking detection (not agent state)
-  // Fires only when user's actual microphone detects voice activity
-  useEffect(() => {
-    if (userIsSpeaking && !wasSpeakingRef.current) {
+    if (userIsSpeaking) {
       wasSpeakingRef.current = true;
-      // Cancel pending typing timer — user is now speaking, not typing
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      // Sync latest code so agent has it when voice turn ends
-      send(
-        encoder.encode(JSON.stringify({ type: "context", language: languageRef.current, code: codeRef.current })),
-        { reliable: true }
-      );
-    }
-    if (!userIsSpeaking) {
+      clearTypingDebounce();
+    } else if (wasSpeakingRef.current) {
       wasSpeakingRef.current = false;
+      sendMessage({
+        type: "context",
+        language: latest.current.language,
+        code: latest.current.code,
+      });
     }
-  }, [userIsSpeaking, send]);
+  }, [userIsSpeaking, sendMessage]);
 
-  function handleEditorChange(value: string | undefined) {
-    const v = value ?? "";
-    setCode(v);
+  const handleEditorChange = useCallback(
+    (value: string | undefined) => {
+      const newCode = value ?? "";
+      setCode(newCode);
 
-    // Send ONE interrupt on first keystroke while agent is speaking
-    if (stateRef.current === "speaking" && !hasInterruptedRef.current) {
-      hasInterruptedRef.current = true;
-      send(encoder.encode(JSON.stringify({ type: "interrupt" })), { reliable: true });
-    }
+      if (latest.current.agentState === "speaking" && !hasInterruptedRef.current) {
+        hasInterruptedRef.current = true;
+        sendMessage({ type: "interrupt" });
+      }
 
-    // Reset 3s debounce — only fires when user truly stops typing
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      send(encoder.encode(JSON.stringify({ type: "code", language: languageRef.current, code: v })), { reliable: true });
-    }, RESPONSE_DELAY);
-  }
+      clearTypingDebounce();
+      typingDebounceRef.current = setTimeout(() => {
+        sendMessage({ type: "code", language: latest.current.language, code: newCode });
+      }, VOICE_RESPONSE_DELAY_MS);
+    },
+    [sendMessage],
+  );
 
   return (
-    <main style={{ display: "flex", height: "100vh" }}>
-      {/* Left: Editor */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", borderRight: "1px solid #333" }}>
-        <div style={{ padding: "8px 12px", background: "#1e1e1e", display: "flex", alignItems: "center", gap: 12 }}>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            style={{ background: "#333", color: "#fff", border: "none", padding: "4px 8px", borderRadius: 4 }}
-          >
-            <option value="javascript">JavaScript</option>
-            <option value="typescript">TypeScript</option>
-            <option value="python">Python</option>
-            <option value="java">Java</option>
-            <option value="cpp">C++</option>
-            <option value="go">Go</option>
-          </select>
-        </div>
-        <div style={{ flex: 1 }}>
-          <Editor
-            height="100%"
-            language={language}
-            value={code}
-            onChange={handleEditorChange}
-            theme="vs-dark"
-            options={{ fontSize: 14, minimap: { enabled: false }, wordWrap: "on" }}
-          />
-        </div>
-      </div>
-
-      {/* Right: Voice panel */}
-      <div style={{ width: 320, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24 }}>
-        <h3 style={{ margin: 0 }}>Interview Room</h3>
-        <p style={{ color: "#666", margin: 0, fontSize: 14 }}>
-          {state === "listening" && (userIsSpeaking ? "You're speaking…" : "Listening…")}
-          {state === "thinking" && "Thinking…"}
-          {state === "speaking" && "Speaking…"}
-          {(state === "idle" || state === "connecting") && "Connecting…"}
-        </p>
-        <div style={{ width: 200, height: 60 }}>
-          {audioTrack && <BarVisualizer state={state} barCount={5} trackRef={audioTrack} />}
-        </div>
-        <DisconnectButton onClick={() => navigate(`/sessions/${sessionId}`)}>
-          End conversation
-        </DisconnectButton>
-      </div>
+    <main style={styles.room}>
+      <EditorPane
+        language={language}
+        code={code}
+        onLanguageChange={setLanguage}
+        onCodeChange={handleEditorChange}
+      />
+      <VoicePane
+        agentState={agentState}
+        userIsSpeaking={userIsSpeaking}
+        audioTrack={audioTrack}
+        onDisconnect={() => navigate(`/sessions/${sessionId}`)}
+      />
     </main>
   );
+}
+
+// ─── Hooks ───────────────────────────────────────────────────────────────────
+
+/** Returns a stable function that JSON-encodes and sends a VoiceMessage. */
+function useSendVoiceMessage() {
+  const { send } = useDataChannel(VOICE_DATA_TOPIC);
+  const encoder = useMemo(() => new TextEncoder(), []);
+  return useCallback(
+    (msg: VoiceMessage) => {
+      send(encoder.encode(JSON.stringify(msg)), { reliable: true });
+    },
+    [send, encoder],
+  );
+}
+
+// ─── Sub-components ──────────────────────────────────────────────────────────
+
+function EditorPane({
+  language,
+  code,
+  onLanguageChange,
+  onCodeChange,
+}: {
+  language: string;
+  code: string;
+  onLanguageChange: (lang: string) => void;
+  onCodeChange: (value: string | undefined) => void;
+}) {
+  return (
+    <div style={styles.editorPane}>
+      <div style={styles.editorToolbar}>
+        <select
+          value={language}
+          onChange={(e) => onLanguageChange(e.target.value)}
+          style={styles.languageSelect}
+        >
+          {LANGUAGES.map((l) => (
+            <option key={l.value} value={l.value}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div style={{ flex: 1 }}>
+        <Editor
+          height="100%"
+          language={language}
+          value={code}
+          onChange={onCodeChange}
+          theme="vs-dark"
+          options={{ fontSize: 14, minimap: { enabled: false }, wordWrap: "on" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function VoicePane({
+  agentState,
+  userIsSpeaking,
+  audioTrack,
+  onDisconnect,
+}: {
+  agentState: AgentState;
+  userIsSpeaking: boolean;
+  audioTrack: AudioTrack;
+  onDisconnect: () => void;
+}) {
+  return (
+    <div style={styles.voicePane}>
+      <h3 style={{ margin: 0 }}>Interview Room</h3>
+      <p style={styles.voiceStatus}>{statusLabel(agentState, userIsSpeaking)}</p>
+      <div style={styles.visualizer}>
+        {audioTrack && <BarVisualizer state={agentState} barCount={5} trackRef={audioTrack} />}
+      </div>
+      <DisconnectButton onClick={onDisconnect}>End conversation</DisconnectButton>
+    </div>
+  );
+}
+
+function statusLabel(agentState: AgentState, userIsSpeaking: boolean): string {
+  switch (agentState) {
+    case "listening":
+      return userIsSpeaking ? "You're speaking…" : "Listening…";
+    case "thinking":
+      return "Thinking…";
+    case "speaking":
+      return "Speaking…";
+    case "connecting":
+    default:
+      return "Connecting…";
+  }
 }

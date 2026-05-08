@@ -7,10 +7,23 @@ import { sendSuccess } from "../lib/http.js";
 import { AppError } from "../lib/errors.js";
 import { env } from "../lib/env.js";
 
-const router = Router({ mergeParams: true });
-const roomService = new RoomServiceClient(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET);
+const DEFAULT_AGENT = "leetcode";
+const TOKEN_TTL = "1h";
 
-/** POST /api/v1/sessions/:id/voice/token — generate a LiveKit join token for the candidate */
+const router = Router({ mergeParams: true });
+const roomService = new RoomServiceClient(
+  env.LIVEKIT_URL,
+  env.LIVEKIT_API_KEY,
+  env.LIVEKIT_API_SECRET,
+);
+
+/**
+ * POST /api/v1/sessions/:id/voice/token
+ *
+ * Creates a LiveKit room for the session (idempotent) and returns a join
+ * token for the authenticated candidate. The room metadata is used by the
+ * Python agent to know which agent type to instantiate.
+ */
 router.post(
   "/token",
   requireAuth,
@@ -18,27 +31,40 @@ router.post(
   asyncHandler(async (req, res) => {
     const session = req.session!;
     if (session.status !== "ACTIVE") {
-      throw new AppError(400, "SESSION_NOT_ACTIVE", "Session must be active to join voice room");
+      throw new AppError(
+        400,
+        "SESSION_NOT_ACTIVE",
+        "Session must be active to join voice room",
+      );
     }
 
+    const agentType =
+      (req.body as Record<string, string>)["agent"] ?? DEFAULT_AGENT;
     const roomName = `session-${session.id}`;
-    const identity = req.auth!.userId;
-    const agentType = (req.body as Record<string, string>)["agent"] ?? "leetcode";
 
+    // Metadata format: "<agent_type>:<problem_context>" — parsed by the agent.
     await roomService.createRoom({
       name: roomName,
       metadata: `${agentType}:${session.problemId || ""}`,
     });
 
     const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
-      identity,
-      ttl: "1h",
+      identity: req.auth!.userId,
+      ttl: TOKEN_TTL,
     });
-    token.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true });
+    token.addGrant({
+      roomJoin: true,
+      room: roomName,
+      canPublish: true,
+      canSubscribe: true,
+    });
 
-    const jwt = await token.toJwt();
-    sendSuccess(res, { token: jwt, url: env.LIVEKIT_URL, roomName });
-  })
+    sendSuccess(res, {
+      token: await token.toJwt(),
+      url: env.LIVEKIT_URL,
+      roomName,
+    });
+  }),
 );
 
 export default router;
