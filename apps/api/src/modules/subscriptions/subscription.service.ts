@@ -13,13 +13,14 @@ export function createSubscriptionService(
       return subRepo.getActive(userId);
     },
 
-    async createFreeSubscription(userId: string): Promise<void> {
+    async createFreeSubscription(userId: string, email: string): Promise<void> {
       const sub: Subscription = {
         userId,
+        email,
         tier: "FREE",
         status: "ACTIVE",
-        startDate: new Date().toISOString().split("T")[0]!,
-        endDate: "9999-12-31",
+        startDate: new Date().toISOString(),
+        endDate: "9999-12-31T23:59:59.999Z",
       };
       await subRepo.create(sub);
     },

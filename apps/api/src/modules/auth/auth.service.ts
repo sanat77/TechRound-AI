@@ -101,7 +101,7 @@ export const authService = {
       // Ensure a FREE subscription exists for new users (idempotent)
       const existing = await subscriptionService.getActive(userId);
       if (!existing) {
-        await subscriptionService.createFreeSubscription(userId);
+        await subscriptionService.createFreeSubscription(userId, email);
       }
 
       return {
