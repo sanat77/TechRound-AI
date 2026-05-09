@@ -4,6 +4,7 @@ import setupRouter from "./setup.js";
 import sessionsRouter from "./sessions.js";
 import voiceRouter from "./voice.js";
 import problemsRouter from "./problems.js";
+import subscriptionsRouter from "./subscriptions.js";
 
 const router = Router();
 
@@ -12,6 +13,7 @@ router.use("/setup", setupRouter);
 router.use("/sessions", sessionsRouter);
 router.use("/sessions/:id/voice", voiceRouter);
 router.use("/problems", problemsRouter);
+router.use("/subscriptions", subscriptionsRouter);
 
 // TODO(M3): router.use("/sessions/:id/run", runCodeRouter)
 // TODO(M4): router.use("/internal/transcript", transcriptRouter)

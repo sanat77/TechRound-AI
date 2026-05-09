@@ -59,6 +59,7 @@ import type {
   Session,
   UserSessionSummary,
   SessionStatus,
+  Subscription,
 } from "@techround/shared";
 
 export const api = {
@@ -128,5 +129,15 @@ export const api = {
         `/api/v1/sessions/${sessionId}/voice/token`,
         { method: "POST", body: JSON.stringify({ agent }) }
       ),
+  },
+
+  subscriptions: {
+    getActive: () =>
+      apiFetch<Subscription>("/api/v1/subscriptions/active"),
+    create: (tier: string) =>
+      apiFetch<Subscription>("/api/v1/subscriptions", {
+        method: "POST",
+        body: JSON.stringify({ tier }),
+      }),
   },
 };

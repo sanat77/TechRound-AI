@@ -25,9 +25,33 @@ export function createSubscriptionService(
       await subRepo.create(sub);
     },
 
+    async createSubscription(userId: string, email: string, tier: AccountTier): Promise<void> {
+      // Cancel existing active subscription if any
+      const existing = await subRepo.getActive(userId);
+      if (existing) {
+        await subRepo.cancel(userId, existing.startDate, new Date().toISOString());
+      }
+
+      const now = new Date();
+      const endDate = tier === "FREE"
+        ? "9999-12-31T23:59:59.999Z"
+        : new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString();
+
+      const sub: Subscription = {
+        userId,
+        email,
+        tier,
+        status: "ACTIVE",
+        startDate: now.toISOString(),
+        endDate,
+      };
+      await subRepo.create(sub);
+    },
+
     async checkQuota(userId: string, credits: number): Promise<AccountTier> {
       const sub = await subRepo.getActive(userId);
-      const tier: AccountTier = sub?.tier ?? "FREE";
+      const isExpired = sub && new Date(sub.endDate) < new Date();
+      const tier: AccountTier = (sub && !isExpired) ? sub.tier : "FREE";
       const config = TIER_CONFIGS[tier];
 
       if (credits > config.maxSessionCredits) {

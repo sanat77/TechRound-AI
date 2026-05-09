@@ -106,14 +106,17 @@ export default function InterviewRoomPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [connection, setConnection] = useState<VoiceToken | null>(null);
+  const [sessionMeta, setSessionMeta] = useState<{ timeLimit: number; startedAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     const agent = searchParams.get("agent") || undefined;
-    api.voice
-      .token(id, agent)
-      .then(setConnection)
+    Promise.all([api.voice.token(id, agent), api.sessions.get(id)])
+      .then(([token, session]) => {
+        setConnection(token);
+        setSessionMeta({ timeLimit: session.timeLimit, startedAt: session.startedAt ?? session.createdAt });
+      })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Failed to get voice token"),
       );
@@ -127,7 +130,7 @@ export default function InterviewRoomPage() {
       </main>
     );
   }
-  if (!connection) {
+  if (!connection || !sessionMeta) {
     return <p style={styles.waitingText}>Connecting to voice room…</p>;
   }
 
@@ -141,14 +144,14 @@ export default function InterviewRoomPage() {
       onDisconnected={() => navigate(`/sessions/${id}`)}
     >
       <RoomAudioRenderer />
-      <ActiveRoom sessionId={id!} />
+      <ActiveRoom sessionId={id!} timeLimit={sessionMeta.timeLimit} startedAt={sessionMeta.startedAt} />
     </LiveKitRoom>
   );
 }
 
 // ─── Active room (inside LiveKitRoom) ────────────────────────────────────────
 
-function ActiveRoom({ sessionId }: { sessionId: string }) {
+function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; timeLimit: number; startedAt: string }) {
   const navigate = useNavigate();
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
@@ -156,8 +159,26 @@ function ActiveRoom({ sessionId }: { sessionId: string }) {
 
   const [code, setCode] = useState<string>(DEFAULT_CODE);
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
+  const [remainingSeconds, setRemainingSeconds] = useState(() => {
+    const elapsed = (Date.now() - Date.parse(startedAt)) / 1000;
+    return Math.max(0, timeLimit * 60 - elapsed);
+  });
 
   const sendMessage = useSendVoiceMessage();
+
+  // Countdown timer
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const elapsed = (Date.now() - Date.parse(startedAt)) / 1000;
+      const remaining = Math.max(0, timeLimit * 60 - elapsed);
+      setRemainingSeconds(remaining);
+      if (remaining <= 0) {
+        clearInterval(interval);
+        api.sessions.end(sessionId).finally(() => navigate(`/sessions/${sessionId}`));
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [timeLimit, startedAt, sessionId, navigate]);
 
   // Single ref to expose latest values to callbacks without re-running effects.
   const latest = useRef({ code, language, agentState });
@@ -229,6 +250,7 @@ function ActiveRoom({ sessionId }: { sessionId: string }) {
         agentState={agentState}
         userIsSpeaking={userIsSpeaking}
         audioTrack={audioTrack}
+        remainingSeconds={remainingSeconds}
         onDisconnect={() => navigate(`/sessions/${sessionId}`)}
       />
     </main>
@@ -295,16 +317,25 @@ function VoicePane({
   agentState,
   userIsSpeaking,
   audioTrack,
+  remainingSeconds,
   onDisconnect,
 }: {
   agentState: AgentState;
   userIsSpeaking: boolean;
   audioTrack: AudioTrack;
+  remainingSeconds: number;
   onDisconnect: () => void;
 }) {
+  const mins = Math.floor(remainingSeconds / 60);
+  const secs = Math.floor(remainingSeconds % 60);
+  const timerColor = remainingSeconds < 60 ? "#dc2626" : "#666";
+
   return (
     <div style={styles.voicePane}>
       <h3 style={{ margin: 0 }}>Interview Room</h3>
+      <p style={{ margin: 0, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: timerColor }}>
+        {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+      </p>
       <p style={styles.voiceStatus}>{statusLabel(agentState, userIsSpeaking)}</p>
       <div style={styles.visualizer}>
         {audioTrack && <BarVisualizer state={agentState} barCount={5} trackRef={audioTrack} />}

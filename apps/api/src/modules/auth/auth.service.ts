@@ -25,7 +25,6 @@ import {
   UnauthorizedError,
 } from "../../lib/errors.js";
 import { userRepository } from "../users/user.repository.js";
-import { subscriptionService } from "../../lib/services.js";
 
 let _cognito: CognitoIdentityProviderClient | null = null;
 function getCognito() {
@@ -97,12 +96,6 @@ export const authService = {
         throw new UnauthorizedError("Authentication failed");
       const payload = jwt.decode(result.AccessToken) as { sub: string } | null;
       const userId = payload?.sub ?? email;
-
-      // Ensure a FREE subscription exists for new users (idempotent)
-      const existing = await subscriptionService.getActive(userId);
-      if (!existing) {
-        await subscriptionService.createFreeSubscription(userId, email);
-      }
 
       return {
         accessToken: result.AccessToken,
