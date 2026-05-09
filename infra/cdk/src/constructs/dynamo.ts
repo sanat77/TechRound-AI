@@ -9,6 +9,7 @@ export interface DynamoConstructProps {
 export class DynamoConstruct extends cdk.NestedStack {
   public readonly sessionsTable: dynamodb.Table;
   public readonly usersTable: dynamodb.Table;
+  public readonly subscriptionsTable: dynamodb.Table;
 
   constructor(scope: Construct, id: string, props: DynamoConstructProps) {
     super(scope, id);
@@ -23,6 +24,14 @@ export class DynamoConstruct extends cdk.NestedStack {
 
     this.usersTable = new dynamodb.Table(this, "UsersTable", {
       tableName: `techround-users-${props.stage}`,
+      partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "sk", type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+
+    this.subscriptionsTable = new dynamodb.Table(this, "SubscriptionsTable", {
+      tableName: `techround-subscriptions-${props.stage}`,
       partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "sk", type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,

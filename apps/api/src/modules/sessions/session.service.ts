@@ -3,15 +3,23 @@ import type { Session, SessionStatus, UserSessionSummary, Difficulty } from "@te
 import type { SessionRepository } from "./session.repository.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
 import type { createProblemService } from "../problems/problem.service.js";
+import type { createSubscriptionService } from "../subscriptions/subscription.service.js";
 
 type ProblemService = ReturnType<typeof createProblemService>;
+type SubscriptionService = ReturnType<typeof createSubscriptionService>;
 
-export function createSessionService(repo: SessionRepository, problemService: ProblemService) {
+export function createSessionService(
+  repo: SessionRepository,
+  problemService: ProblemService,
+  subscriptionService: SubscriptionService,
+) {
   return {
-    async create(userId: string, difficulty: Difficulty, timeLimit: number): Promise<Session> {
-      if (!difficulty || !timeLimit) {
-        throw new BadRequestError("difficulty and timeLimit are required");
+    async create(userId: string, difficulty: Difficulty, timeLimit: number, credits: number): Promise<Session> {
+      if (!difficulty || !timeLimit || !credits) {
+        throw new BadRequestError("difficulty, timeLimit, and credits are required");
       }
+
+      await subscriptionService.checkQuota(userId, credits);
 
       const problem = await problemService.pickRandom(difficulty);
       const now = new Date().toISOString();
@@ -22,6 +30,7 @@ export function createSessionService(repo: SessionRepository, problemService: Pr
         phase: "INTRO",
         difficulty,
         timeLimit,
+        credits,
         problemId: problem.id,
         createdAt: now,
         updatedAt: now,
@@ -60,6 +69,7 @@ function toSummary(s: Session): UserSessionSummary {
     phase: s.phase,
     difficulty: s.difficulty,
     timeLimit: s.timeLimit,
+    credits: s.credits,
     problemId: s.problemId,
     ...(s.languageId !== undefined ? { languageId: s.languageId } : {}),
     createdAt: s.createdAt,

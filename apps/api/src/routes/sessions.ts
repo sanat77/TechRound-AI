@@ -14,6 +14,7 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
     req.auth!.userId,
     body["difficulty"] as Difficulty,
     Number(body["timeLimit"]),
+    Number(body["credits"]),
   );
   sendSuccess(res, session, 201);
 }));

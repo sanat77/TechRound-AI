@@ -3,17 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { api, ApiRequestError } from "../lib/api.js";
 
 const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
+
 const TIME_LIMITS = [
-  { value: 15, label: "15 min" },
-  { value: 30, label: "30 min" },
-  { value: 45, label: "45 min" },
-  { value: 60, label: "1 hour" },
+  { minutes: 15, credits: 1, label: "15 min (1 credit)" },
+  { minutes: 30, credits: 2, label: "30 min (2 credits)" },
+  { minutes: 45, credits: 3, label: "45 min (3 credits)" },
+  { minutes: 60, credits: 4, label: "60 min (4 credits)" },
 ] as const;
+
+// TODO: fetch user's tier from API and filter TIME_LIMITS by maxSessionCredits
+// For now, all options are shown; the API will reject if over quota.
 
 export default function SetupPage() {
   const navigate = useNavigate();
   const [difficulty, setDifficulty] = useState("");
-  const [timeLimit, setTimeLimit] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +26,8 @@ export default function SetupPage() {
     setError(null);
     setLoading(true);
     try {
-      const session = await api.sessions.create(difficulty, Number(timeLimit));
+      const option = TIME_LIMITS[Number(selectedIndex)]!;
+      const session = await api.sessions.create(difficulty, option.minutes, option.credits);
       navigate(`/sessions/${session.id}/room`);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Failed to create session");
@@ -46,18 +51,18 @@ export default function SetupPage() {
         </label>
 
         <label>
-          Time Limit
-          <select value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} required>
-            <option value="">Select time limit…</option>
-            {TIME_LIMITS.map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
+          Duration
+          <select value={selectedIndex} onChange={(e) => setSelectedIndex(e.target.value)} required>
+            <option value="">Select duration…</option>
+            {TIME_LIMITS.map((t, i) => (
+              <option key={t.minutes} value={i}>{t.label}</option>
             ))}
           </select>
         </label>
 
         {error && <p style={{ color: "red" }}>{error}</p>}
 
-        <button type="submit" disabled={loading || !difficulty || !timeLimit}>
+        <button type="submit" disabled={loading || !difficulty || selectedIndex === ""}>
           {loading ? "Starting…" : "Start session"}
         </button>
         <button type="button" onClick={() => navigate("/dashboard")}

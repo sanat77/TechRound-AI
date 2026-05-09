@@ -108,10 +108,10 @@ export const api = {
   },
 
   sessions: {
-    create: (difficulty: string, timeLimit: number) =>
+    create: (difficulty: string, timeLimit: number, credits: number) =>
       apiFetch<Session>("/api/v1/sessions", {
         method: "POST",
-        body: JSON.stringify({ difficulty, timeLimit }),
+        body: JSON.stringify({ difficulty, timeLimit, credits }),
       }),
     list: (status?: SessionStatus) =>
       apiFetch<UserSessionSummary[]>(

@@ -6,7 +6,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendSuccess } from "../lib/http.js";
 import { AppError } from "../lib/errors.js";
 import { env } from "../lib/env.js";
-import { problemService } from "../lib/services.js";
+import { problemService, subscriptionService } from "../lib/services.js";
 
 const DEFAULT_AGENT = "leetcode";
 const TOKEN_TTL = "1h";
@@ -43,8 +43,11 @@ router.post(
       (req.body as Record<string, string>)["agent"] ?? DEFAULT_AGENT;
     const roomName = `session-${session.id}`;
 
-    // Metadata format: "<agent_type>:<problem_context>" — parsed by the agent.
-    // Fetch full problem statement so the agent has ground truth.
+    // Get user's tier for model selection
+    const sub = await subscriptionService.getActive(req.auth!.userId);
+    const tier = sub?.tier ?? "FREE";
+
+    // Metadata format: "<agent_type>:<tier>:<problem_context>" — parsed by the agent.
     let problemContext = session.problemId || "";
     if (session.problemId) {
       const problem = await problemService.getById(session.problemId).catch(() => undefined);
@@ -62,7 +65,7 @@ router.post(
 
     await roomService.createRoom({
       name: roomName,
-      metadata: `${agentType}:${problemContext}`,
+      metadata: `${agentType}:${tier}:${problemContext}`,
     });
 
     const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {

@@ -7,11 +7,7 @@ export interface ApiRenderUserProps {
   stage: string;
   sessionsTable: dynamodb.Table;
   usersTable: dynamodb.Table;
-  // Future services — add as optional props, then grant inside the constructor:
-  //   artifactsBucket?: s3.Bucket;
-  //   jobsQueue?: sqs.Queue;
-  //   notificationsTopic?: sns.Topic;
-  //   workerFn?: lambda.IFunction;
+  subscriptionsTable: dynamodb.Table;
 }
 
 /**
@@ -43,7 +39,7 @@ export class ApiRenderUser extends Construct {
   constructor(scope: Construct, id: string, props: ApiRenderUserProps) {
     super(scope, id);
 
-    const { stage, sessionsTable, usersTable } = props;
+    const { stage, sessionsTable, usersTable, subscriptionsTable } = props;
 
     this.user = new iam.User(this, "User", {
       userName: `techround-api-render-${stage}`,
@@ -63,6 +59,13 @@ export class ApiRenderUser extends Construct {
       this.user,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
+    );
+    subscriptionsTable.grant(
+      this.user,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+      "dynamodb:DeleteItem",
     );
 
     // Cognito sign-up/sign-in APIs (SignUp, InitiateAuth, etc.) are

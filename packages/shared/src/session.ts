@@ -17,6 +17,7 @@ export interface Session {
   phase: SessionPhase;
   difficulty: Difficulty;
   timeLimit: number; // minutes
+  credits: number; // 1 credit = 15 minutes
   problemId: string;
   languageId?: string;
   createdAt: string; // ISO 8601
@@ -37,6 +38,7 @@ export interface UserSessionSummary {
   phase: SessionPhase;
   difficulty: Difficulty;
   timeLimit: number;
+  credits: number;
   problemId: string;
   languageId?: string;
   createdAt: string;

@@ -30,6 +30,7 @@ export class TechRoundStack extends cdk.Stack {
       stage,
       sessionsTable: dynamo.sessionsTable,
       usersTable: dynamo.usersTable,
+      subscriptionsTable: dynamo.subscriptionsTable,
     });
 
     // ── Outputs (consumed by API env vars) ───────────────────────────────────
@@ -56,6 +57,11 @@ export class TechRoundStack extends cdk.Stack {
     new cdk.CfnOutput(this, "UsersTableName", {
       value: dynamo.usersTable.tableName,
       exportName: `TechRound-${stage}-UsersTableName`,
+    });
+
+    new cdk.CfnOutput(this, "SubscriptionsTableName", {
+      value: dynamo.subscriptionsTable.tableName,
+      exportName: `TechRound-${stage}-SubscriptionsTableName`,
     });
 
     // TODO(M5): add SQS + Lambda scoring worker construct

@@ -30,6 +30,7 @@ from protocol import (
     RESPONSE_DELAY_SECONDS,
     VOICE_DATA_TOPIC,
 )
+from tier_config import TIER_CONFIGS, DEFAULT_TIER
 
 load_dotenv()
 
@@ -48,16 +49,20 @@ server = AgentServer()
 # ─── Session factory ──────────────────────────────────────────────────────────
 
 
-def create_session() -> AgentSession:
+def create_session(tier: str = DEFAULT_TIER) -> AgentSession:
     """Build an AgentSession tuned for low-latency, human-like turn-taking."""
+    config = TIER_CONFIGS.get(tier, TIER_CONFIGS[DEFAULT_TIER])
+
+    stt = openai.STT()
+    llm = openai.LLM(model=config["llm_model"])
+    tts = openai.TTS(voice=config["tts_voice"], speed=config["tts_speed"])
+    vad = silero.VAD.load()
+
     return AgentSession(
-        stt=openai.STT(),
-        llm=openai.LLM(model="gpt-4.1-mini"),
-        tts=openai.TTS(voice="echo", speed=1.1),
-        vad=silero.VAD.load(),
-        # AEC warmup defaults to 3s — interruptions are disabled for that long
-        # after each agent turn starts. Reduce (not disable) to allow fast
-        # barge-in while still giving the browser's AEC a moment to settle.
+        stt=stt,
+        llm=llm,
+        tts=tts,
+        vad=vad,
         aec_warmup_duration=0.3,
         turn_handling=TurnHandlingOptions(
             endpointing={
@@ -66,8 +71,6 @@ def create_session() -> AgentSession:
                 "max_delay": RESPONSE_DELAY_SECONDS,
             },
             interruption={
-                # VAD mode interrupts on voice activity alone (no STT wait).
-                # min_duration=100ms gives near-instant barge-in.
                 "enabled": True,
                 "mode": "vad",
                 "min_duration": 0.1,
@@ -80,15 +83,16 @@ def create_session() -> AgentSession:
 # ─── Room metadata ────────────────────────────────────────────────────────────
 
 
-def parse_room_metadata(metadata: str) -> tuple[str, str]:
-    """Parse room metadata of the form 'agent_type:problem_context'.
+def parse_room_metadata(metadata: str) -> tuple[str, str, str]:
+    """Parse room metadata of the form 'agent_type:tier:problem_context'.
 
-    Falls back to the default agent if the type is unknown.
+    Falls back to the default agent and FREE tier if values are unknown.
     """
-    parts = (metadata or "").split(":", 1)
+    parts = (metadata or "").split(":", 2)
     agent_type = parts[0] if parts[0] in AGENT_REGISTRY else DEFAULT_AGENT
-    problem_context = parts[1] if len(parts) > 1 else ""
-    return agent_type, problem_context
+    tier = parts[1] if len(parts) > 1 and parts[1] in TIER_CONFIGS else DEFAULT_TIER
+    problem_context = parts[2] if len(parts) > 2 else ""
+    return agent_type, tier, problem_context
 
 
 # ─── Code context manager ────────────────────────────────────────────────────
@@ -234,11 +238,11 @@ def install_data_channel_handler(
 async def entrypoint(ctx: agents.JobContext) -> None:
     await ctx.connect()
 
-    agent_type, problem_context = parse_room_metadata(ctx.room.metadata or "")
-    logger.info("Starting agent type=%s", agent_type)
+    agent_type, tier, problem_context = parse_room_metadata(ctx.room.metadata or "")
+    logger.info("Starting agent type=%s tier=%s", agent_type, tier)
 
     agent = AGENT_REGISTRY[agent_type](problem_context=problem_context)
-    session = create_session()
+    session = create_session(tier)
     await session.start(room=ctx.room, agent=agent)
 
     context = CodeContextManager(agent)
