@@ -56,7 +56,6 @@ import type {
   AuthResult,
   SignupPendingResult,
   VerifyResult,
-  InterviewSetupOptions,
   Session,
   UserSessionSummary,
   SessionStatus,
@@ -106,10 +105,6 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ refreshToken }),
       }),
-  },
-
-  setup: {
-    options: () => apiFetch<InterviewSetupOptions>("/api/v1/setup/options"),
   },
 
   sessions: {

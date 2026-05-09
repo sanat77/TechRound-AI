@@ -2,26 +2,18 @@ import { randomUUID } from "crypto";
 import type { Session, SessionStatus, UserSessionSummary, Difficulty } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
-import { mongoProblemRepository } from "../problems/problem.repository.mongo.js";
+import type { createProblemService } from "../problems/problem.service.js";
 
-export function createSessionService(repo: SessionRepository) {
+type ProblemService = ReturnType<typeof createProblemService>;
+
+export function createSessionService(repo: SessionRepository, problemService: ProblemService) {
   return {
-    async create(
-      userId: string,
-      difficulty: Difficulty,
-      timeLimit: number,
-    ): Promise<Session> {
+    async create(userId: string, difficulty: Difficulty, timeLimit: number): Promise<Session> {
       if (!difficulty || !timeLimit) {
         throw new BadRequestError("difficulty and timeLimit are required");
       }
 
-      // Pick a random problem matching the difficulty
-      const problems = await mongoProblemRepository.findByDifficulty(difficulty);
-      if (problems.length === 0) {
-        throw new BadRequestError(`No problems available for difficulty: ${difficulty}`);
-      }
-      const problem = problems[Math.floor(Math.random() * problems.length)]!;
-
+      const problem = await problemService.pickRandom(difficulty);
       const now = new Date().toISOString();
       const session: Session = {
         id: randomUUID(),

@@ -1,7 +1,9 @@
+import type { Difficulty } from "./session.js";
+
 export interface Problem {
   id: string;
   title: string;
-  difficulty: "EASY" | "MEDIUM" | "HARD";
+  difficulty: Difficulty;
   tags: string[];
   statement: string;
   constraints: string[];

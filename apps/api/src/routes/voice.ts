@@ -6,7 +6,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendSuccess } from "../lib/http.js";
 import { AppError } from "../lib/errors.js";
 import { env } from "../lib/env.js";
-import { mongoProblemRepository } from "../modules/problems/problem.repository.mongo.js";
+import { problemService } from "../lib/services.js";
 
 const DEFAULT_AGENT = "leetcode";
 const TOKEN_TTL = "1h";
@@ -47,7 +47,7 @@ router.post(
     // Fetch full problem statement so the agent has ground truth.
     let problemContext = session.problemId || "";
     if (session.problemId) {
-      const problem = await mongoProblemRepository.findById(session.problemId);
+      const problem = await problemService.getById(session.problemId).catch(() => undefined);
       if (problem) {
         problemContext = [
           problem.title,

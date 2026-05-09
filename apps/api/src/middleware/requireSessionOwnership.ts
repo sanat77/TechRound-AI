@@ -1,10 +1,7 @@
 import type { RequestHandler } from "express";
 import { sendError } from "../lib/http.js";
-import { createSessionService } from "../modules/sessions/session.service.js";
-import { dynamoSessionRepository } from "../modules/sessions/session.repository.dynamo.js";
+import { sessionService } from "../lib/services.js";
 import { AppError } from "../lib/errors.js";
-
-const sessionService = createSessionService(dynamoSessionRepository);
 
 /**
  * Loads the session by :id for the authenticated user and attaches it to req.session.
@@ -18,7 +15,6 @@ export const requireSessionOwnership: RequestHandler = async (req, res, next) =>
   }
 
   try {
-    // getById queries with userId as PK — only returns sessions owned by this user
     const session = await sessionService.getById(req.auth!.userId, id);
     req.session = session;
     next();

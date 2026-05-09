@@ -1,14 +1,12 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireSessionOwnership } from "../middleware/requireSessionOwnership.js";
-import { createSessionService } from "../modules/sessions/session.service.js";
-import { dynamoSessionRepository } from "../modules/sessions/session.repository.dynamo.js";
+import { sessionService } from "../lib/services.js";
 import { sendSuccess } from "../lib/http.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import type { Difficulty, SessionStatus } from "@techround/shared";
 
 const router = Router();
-const sessionService = createSessionService(dynamoSessionRepository);
 
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
   const body = req.body as Record<string, string | number | undefined>;

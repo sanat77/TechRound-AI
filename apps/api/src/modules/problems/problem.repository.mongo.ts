@@ -1,4 +1,4 @@
-import type { Problem } from "@techround/shared";
+import type { Difficulty, Problem } from "@techround/shared";
 import type { ProblemRepository } from "./problem.repository.js";
 import { getDb } from "../../lib/mongo.js";
 
@@ -16,8 +16,8 @@ export const mongoProblemRepository: ProblemRepository = {
     return doc ?? undefined;
   },
 
-  async findByDifficulty(difficulty) {
+  async findByDifficulty(difficulty: Difficulty) {
     const db = await getDb();
-    return db.collection<Problem>(COLLECTION).find({ difficulty: difficulty as Problem["difficulty"] }).toArray();
+    return db.collection<Problem>(COLLECTION).find({ difficulty }).toArray();
   },
 };

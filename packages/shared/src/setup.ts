@@ -1,16 +1,12 @@
-export interface ProblemSummary {
-  id: string;
-  title: string;
-  difficulty: "EASY" | "MEDIUM" | "HARD";
-  tags: string[];
-}
+import type { Problem } from "./problem.js";
+
+export type ProblemSummary = Pick<Problem, "id" | "title" | "difficulty" | "tags">;
 
 export interface RuntimeCatalogEntry {
   id: string;
   label: string;
   language: string;
   version: string;
-  // TODO(M3): provider — populated when Judge0 adapter is wired
   provider?: string;
 }
 
