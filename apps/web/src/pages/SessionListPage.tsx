@@ -50,11 +50,11 @@ export default function SessionListPage() {
           <li key={s.id} onClick={() => navigate(`/sessions/${s.id}`)}
             style={{ border: "1px solid #eee", borderRadius: 8, padding: 16, marginBottom: 12, cursor: "pointer" }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <strong>{s.problemId}</strong>
+              <strong>{s.difficulty} · {s.timeLimit}min</strong>
               <span style={{ fontSize: 12, color: "#888" }}>{s.status}</span>
             </div>
             <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>
-              {s.languageId} · {new Date(s.createdAt).toLocaleString()}
+              {s.problemId} · {new Date(s.createdAt).toLocaleString()}
             </div>
           </li>
         ))}

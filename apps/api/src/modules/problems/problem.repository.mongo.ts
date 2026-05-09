@@ -15,4 +15,9 @@ export const mongoProblemRepository: ProblemRepository = {
     const doc = await db.collection<Problem>(COLLECTION).findOne({ id });
     return doc ?? undefined;
   },
+
+  async findByDifficulty(difficulty) {
+    const db = await getDb();
+    return db.collection<Problem>(COLLECTION).find({ difficulty: difficulty as Problem["difficulty"] }).toArray();
+  },
 };

@@ -1,28 +1,39 @@
 import { randomUUID } from "crypto";
-import type { Session, SessionStatus, UserSessionSummary } from "@techround/shared";
+import type { Session, SessionStatus, UserSessionSummary, Difficulty } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
+import { mongoProblemRepository } from "../problems/problem.repository.mongo.js";
 
 export function createSessionService(repo: SessionRepository) {
   return {
     async create(
       userId: string,
-      problemId: string,
-      languageId: string
+      difficulty: Difficulty,
+      timeLimit: number,
     ): Promise<Session> {
-      if (!problemId || !languageId) {
-        throw new BadRequestError("problemId and languageId are required");
+      if (!difficulty || !timeLimit) {
+        throw new BadRequestError("difficulty and timeLimit are required");
       }
+
+      // Pick a random problem matching the difficulty
+      const problems = await mongoProblemRepository.findByDifficulty(difficulty);
+      if (problems.length === 0) {
+        throw new BadRequestError(`No problems available for difficulty: ${difficulty}`);
+      }
+      const problem = problems[Math.floor(Math.random() * problems.length)]!;
+
       const now = new Date().toISOString();
       const session: Session = {
         id: randomUUID(),
         userId,
-        status: "PENDING",
-        phase: "SETUP",
-        problemId,
-        languageId,
+        status: "ACTIVE",
+        phase: "INTRO",
+        difficulty,
+        timeLimit,
+        problemId: problem.id,
         createdAt: now,
         updatedAt: now,
+        startedAt: now,
       };
       return repo.create(session);
     },
@@ -38,17 +49,6 @@ export function createSessionService(repo: SessionRepository) {
       return session;
     },
 
-    async start(userId: string, id: string): Promise<Session> {
-      const session = await repo.findById(userId, id);
-      if (!session) throw new NotFoundError(`Session ${id} not found`);
-      if (session.status !== "PENDING") {
-        throw new BadRequestError(`Cannot start a session with status ${session.status}`);
-      }
-      const now = new Date().toISOString();
-      // TODO(M2): create LiveKit room here and set liveKitRoomName
-      return repo.update(userId, id, { status: "ACTIVE", phase: "INTRO", startedAt: now, updatedAt: now });
-    },
-
     async end(userId: string, id: string): Promise<Session> {
       const session = await repo.findById(userId, id);
       if (!session) throw new NotFoundError(`Session ${id} not found`);
@@ -56,7 +56,6 @@ export function createSessionService(repo: SessionRepository) {
         throw new BadRequestError(`Cannot end a session with status ${session.status}`);
       }
       const now = new Date().toISOString();
-      // TODO(M5): enqueue scoring job to SQS here
       return repo.update(userId, id, { status: "ENDED", phase: "DEBRIEF", endedAt: now, updatedAt: now });
     },
   };
@@ -67,8 +66,10 @@ function toSummary(s: Session): UserSessionSummary {
     id: s.id,
     status: s.status,
     phase: s.phase,
+    difficulty: s.difficulty,
+    timeLimit: s.timeLimit,
     problemId: s.problemId,
-    languageId: s.languageId,
+    ...(s.languageId !== undefined ? { languageId: s.languageId } : {}),
     createdAt: s.createdAt,
     updatedAt: s.updatedAt,
     ...(s.startedAt !== undefined ? { startedAt: s.startedAt } : {}),

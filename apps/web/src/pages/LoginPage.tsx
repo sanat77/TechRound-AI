@@ -34,7 +34,7 @@ export default function LoginPage() {
       const { accessToken, refreshToken, user } = result as AuthResult;
       setTokens(accessToken, refreshToken);
       setUser({ userId: user.id, email: user.email });
-      navigate("/sessions");
+      navigate("/dashboard");
     } catch (err) {
       if (err instanceof ApiRequestError && err.message === "Email not verified") {
         navigate(`/verify-pending?email=${encodeURIComponent(email)}`);

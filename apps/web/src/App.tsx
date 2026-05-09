@@ -33,7 +33,7 @@ export default function App() {
             }
           />
           <Route
-            path="/sessions"
+            path="/dashboard"
             element={
               <RequireAuth>
                 <SessionListPage />
@@ -56,7 +56,7 @@ export default function App() {
               </RequireAuth>
             }
           />
-          <Route path="*" element={<Navigate to="/sessions" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

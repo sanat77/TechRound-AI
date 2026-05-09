@@ -113,18 +113,16 @@ export const api = {
   },
 
   sessions: {
-    create: (problemId: string, languageId: string) =>
+    create: (difficulty: string, timeLimit: number) =>
       apiFetch<Session>("/api/v1/sessions", {
         method: "POST",
-        body: JSON.stringify({ problemId, languageId }),
+        body: JSON.stringify({ difficulty, timeLimit }),
       }),
     list: (status?: SessionStatus) =>
       apiFetch<UserSessionSummary[]>(
         `/api/v1/sessions${status ? `?status=${status}` : ""}`
       ),
     get: (id: string) => apiFetch<Session>(`/api/v1/sessions/${id}`),
-    start: (id: string) =>
-      apiFetch<Session>(`/api/v1/sessions/${id}/start`, { method: "POST" }),
     end: (id: string) =>
       apiFetch<Session>(`/api/v1/sessions/${id}/end`, { method: "POST" }),
   },

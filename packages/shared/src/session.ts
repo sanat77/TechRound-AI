@@ -7,19 +7,22 @@ export type SessionStatus = "PENDING" | "ACTIVE" | "ENDED";
  */
 export type SessionPhase = "SETUP" | "INTRO" | "PROBLEM" | "DEBRIEF";
 
+export type Difficulty = "EASY" | "MEDIUM" | "HARD";
+
 /** Full session record — stored in repository */
 export interface Session {
   id: string;
   userId: string;
   status: SessionStatus;
   phase: SessionPhase;
+  difficulty: Difficulty;
+  timeLimit: number; // minutes
   problemId: string;
-  languageId: string;
+  languageId?: string;
   createdAt: string; // ISO 8601
   updatedAt: string; // ISO 8601 — updated on every state transition
   startedAt?: string;
   endedAt?: string;
-  // TODO(M2): liveKitRoomName — populated when voice room is created
   liveKitRoomName?: string;
   // TODO(M4): transcriptKey — S3 key for session transcript
   transcriptKey?: string;
@@ -32,8 +35,10 @@ export interface UserSessionSummary {
   id: string;
   status: SessionStatus;
   phase: SessionPhase;
+  difficulty: Difficulty;
+  timeLimit: number;
   problemId: string;
-  languageId: string;
+  languageId?: string;
   createdAt: string;
   updatedAt: string;
   startedAt?: string;

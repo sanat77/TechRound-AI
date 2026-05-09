@@ -15,14 +15,6 @@ export default function SessionDetailPage() {
     api.sessions.get(id).then(setSession).catch(() => setError("Session not found"));
   }, [id]);
 
-  async function handleStart() {
-    if (!id) return;
-    setLoading(true);
-    try { setSession(await api.sessions.start(id)); }
-    catch (err) { setError(err instanceof ApiRequestError ? err.message : "Failed to start"); }
-    finally { setLoading(false); }
-  }
-
   async function handleEnd() {
     if (!id) return;
     setLoading(true);
@@ -34,16 +26,16 @@ export default function SessionDetailPage() {
   if (error) return (
     <main style={{ padding: 32 }}>
       <p style={{ color: "red" }}>{error}</p>
-      <button onClick={() => navigate("/sessions")}>← Back</button>
+      <button onClick={() => navigate("/dashboard")}>← Back</button>
     </main>
   );
   if (!session) return <p>Loading…</p>;
 
   return (
     <main style={{ maxWidth: 640, margin: "60px auto", padding: "0 16px" }}>
-      <button onClick={() => navigate("/sessions")}
+      <button onClick={() => navigate("/dashboard")}
         style={{ background: "none", border: "none", cursor: "pointer", color: "#0070f3", marginBottom: 16 }}>
-        ← Sessions
+        ← Dashboard
       </button>
 
       <h2>Practice Session</h2>
@@ -52,7 +44,8 @@ export default function SessionDetailPage() {
         <tbody>
           {([
             ["Problem", session.problemId],
-            ["Language", session.languageId],
+            ["Difficulty", session.difficulty],
+            ["Time Limit", `${session.timeLimit} min`],
             ["Status", session.status],
             ["Phase", session.phase],
             ["Created", new Date(session.createdAt).toLocaleString()],
@@ -67,17 +60,10 @@ export default function SessionDetailPage() {
         </tbody>
       </table>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
-
       <div style={{ display: "flex", gap: 8 }}>
-        {session.status === "PENDING" && (
-          <button onClick={handleStart} disabled={loading}>
-            {loading ? "Starting…" : "Start session"}
-          </button>
-        )}
         {session.status === "ACTIVE" && (
           <>
-            <button onClick={() => navigate(`/sessions/${id}/room?agent=leetcode`)}>Join voice room</button>
+            <button onClick={() => navigate(`/sessions/${id}/room`)}>Join voice room</button>
             <button onClick={handleEnd} disabled={loading}
               style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 4, cursor: "pointer" }}>
               {loading ? "Ending…" : "End session"}
@@ -85,8 +71,7 @@ export default function SessionDetailPage() {
           </>
         )}
         {session.status === "ENDED" && (
-          /* TODO(M5): wire to report endpoint */
-          <button disabled style={{ opacity: 0.4 }}>View debrief report (M5)</button>
+          <button disabled style={{ opacity: 0.4 }}>View debrief report (coming soon)</button>
         )}
       </div>
     </main>
