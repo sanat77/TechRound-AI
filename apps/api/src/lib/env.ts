@@ -21,4 +21,5 @@ export const env = {
   LIVEKIT_API_KEY: requireEnv("LIVEKIT_API_KEY"),
   LIVEKIT_API_SECRET: requireEnv("LIVEKIT_API_SECRET"),
   LIVEKIT_URL: requireEnv("LIVEKIT_URL"),
+  MONGO_URI: requireEnv("MONGO_URI"),
 } as const;

@@ -6,6 +6,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendSuccess } from "../lib/http.js";
 import { AppError } from "../lib/errors.js";
 import { env } from "../lib/env.js";
+import { mongoProblemRepository } from "../modules/problems/problem.repository.mongo.js";
 
 const DEFAULT_AGENT = "leetcode";
 const TOKEN_TTL = "1h";
@@ -43,9 +44,25 @@ router.post(
     const roomName = `session-${session.id}`;
 
     // Metadata format: "<agent_type>:<problem_context>" — parsed by the agent.
+    // Fetch full problem statement so the agent has ground truth.
+    let problemContext = session.problemId || "";
+    if (session.problemId) {
+      const problem = await mongoProblemRepository.findById(session.problemId);
+      if (problem) {
+        problemContext = [
+          problem.title,
+          problem.statement,
+          `Constraints: ${problem.constraints.join("; ")}`,
+          ...problem.examples.map(
+            (e, i) => `Example ${i + 1}: Input: ${e.input} Output: ${e.output}${e.explanation ? ` (${e.explanation})` : ""}`,
+          ),
+        ].join("\n");
+      }
+    }
+
     await roomService.createRoom({
       name: roomName,
-      metadata: `${agentType}:${session.problemId || ""}`,
+      metadata: `${agentType}:${problemContext}`,
     });
 
     const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
