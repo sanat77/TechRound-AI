@@ -6,13 +6,14 @@
     "build": "tsc",
     "watch": "tsc -w",
     "cdk": "cdk",
-    "deploy": "cdk deploy --all",
+    "deploy:aws": "cdk deploy --all --require-approval never",
     "diff": "cdk diff",
     "synth": "cdk synth"
   },
   "dependencies": {
     "aws-cdk-lib": "2.143.0",
-    "constructs": "10.3.0"
+    "constructs": "10.3.0",
+    "dotenv": "16.4.5"
   },
   "devDependencies": {
     "aws-cdk": "2.143.0",

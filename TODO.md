@@ -5,3 +5,6 @@
 3. Perform basic email validation on UI before sending to Cognito
 4. Enable auth functionality for Google, etc (SSO)
 5. Create a knowledge base agent for TechRound AI
+6. Add info/debug logs and onboard the application logs to CloudwWatch
+7. Refactor `apps/api/src/routes/` into per-version folders (`routes/v1/`, `routes/v2/`) and add versioned `/api/v{n}/health` endpoints
+8. Set up GitHub Actions workflow to deploy CDK (`infra/cdk`) changes automatically, using AWS OIDC federation (no long-lived access keys stored as secrets)

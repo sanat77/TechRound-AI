@@ -2,6 +2,7 @@ import * as cdk from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { CognitoConstruct } from "./constructs/cognito";
 import { DynamoConstruct } from "./constructs/dynamo";
+import { ApiRenderUser } from "./constructs/api-render-user";
 
 export interface TechRoundStackProps extends cdk.StackProps {
   stage: string;
@@ -19,6 +20,15 @@ export class TechRoundStack extends cdk.Stack {
     // ── Cognito ──────────────────────────────────────────────────────────────
     const cognito = new CognitoConstruct(this, "Cognito", {
       stage,
+      usersTable: dynamo.usersTable,
+    });
+
+    // ── IAM user for the Render-hosted API ───────────────────────────────────
+    // Stage-scoped, least-privilege. Access keys are created manually after
+    // deploy and pasted into the matching Render service's env vars.
+    new ApiRenderUser(this, "ApiRenderUser", {
+      stage,
+      sessionsTable: dynamo.sessionsTable,
       usersTable: dynamo.usersTable,
     });
 
@@ -49,6 +59,8 @@ export class TechRoundStack extends cdk.Stack {
     });
 
     // TODO(M5): add SQS + Lambda scoring worker construct
+    //           -> pass the queue and fn to ApiRenderUser so the API can publish/invoke
     // TODO(M5): add S3 artifacts bucket construct
+    //           -> pass the bucket to ApiRenderUser with grantReadWrite
   }
 }
