@@ -106,7 +106,10 @@ export default function InterviewRoomPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [connection, setConnection] = useState<VoiceToken | null>(null);
-  const [sessionMeta, setSessionMeta] = useState<{ timeLimit: number; startedAt: string } | null>(null);
+  const [sessionMeta, setSessionMeta] = useState<{
+    timeLimit: number;
+    initialElapsed: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string>(DEFAULT_CODE);
   const [language, setLanguage] = useState<string>(DEFAULT_LANGUAGE);
@@ -117,7 +120,10 @@ export default function InterviewRoomPage() {
     Promise.all([api.voice.token(id, agent), api.sessions.get(id)])
       .then(([token, session]) => {
         setConnection(token);
-        setSessionMeta({ timeLimit: session.timeLimit, startedAt: session.startedAt ?? session.createdAt });
+        setSessionMeta({
+          timeLimit: session.timeLimit,
+          initialElapsed: session.elapsedSeconds ?? 0,
+        });
         if (session.code) setCode(session.code);
         if (session.languageId) setLanguage(session.languageId);
       })
@@ -131,14 +137,19 @@ export default function InterviewRoomPage() {
   codeRef.current = code;
   languageRef.current = language;
 
+  const joinedAtRef = useRef(0);
+  // Set joinedAt only once when session data is ready (ActiveRoom is about to render)
+  if (sessionMeta && joinedAtRef.current === 0) {
+    joinedAtRef.current = Date.now();
+  }
+
   const handleDisconnected = useCallback(() => {
-    const elapsed = sessionMeta
-      ? (Date.now() - Date.parse(sessionMeta.startedAt)) / 1000
-      : 0;
+    const elapsedThisVisit = joinedAtRef.current ? (Date.now() - joinedAtRef.current) / 1000 : 0;
+    const totalElapsed = (sessionMeta?.initialElapsed ?? 0) + elapsedThisVisit;
     api.sessions.saveState(id!, {
       code: codeRef.current,
       languageId: languageRef.current,
-      elapsedSeconds: Math.round(elapsed),
+      elapsedSeconds: Math.round(totalElapsed),
     }).finally(() => navigate(`/sessions/${id}`));
   }, [id, sessionMeta, navigate]);
 
@@ -167,7 +178,7 @@ export default function InterviewRoomPage() {
       <ActiveRoom
         sessionId={id!}
         timeLimit={sessionMeta.timeLimit}
-        startedAt={sessionMeta.startedAt}
+        initialElapsed={sessionMeta.initialElapsed}
         code={code}
         language={language}
         onCodeChange={setCode}
@@ -182,31 +193,31 @@ export default function InterviewRoomPage() {
 interface ActiveRoomProps {
   sessionId: string;
   timeLimit: number;
-  startedAt: string;
+  initialElapsed: number;
   code: string;
   language: string;
   onCodeChange: (code: string) => void;
   onLanguageChange: (language: string) => void;
 }
 
-function ActiveRoom({ sessionId, timeLimit, startedAt, code, language, onCodeChange, onLanguageChange }: ActiveRoomProps) {
+function ActiveRoom({ sessionId, timeLimit, initialElapsed, code, language, onCodeChange, onLanguageChange }: ActiveRoomProps) {
   const navigate = useNavigate();
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
   const userIsSpeaking = useIsSpeaking(localParticipant);
 
-  const [remainingSeconds, setRemainingSeconds] = useState(() => {
-    const elapsed = (Date.now() - Date.parse(startedAt)) / 1000;
-    return Math.max(0, timeLimit * 60 - elapsed);
-  });
+  const joinedAt = useRef(Date.now());
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    () => Math.max(0, timeLimit * 60 - initialElapsed),
+  );
 
   const sendMessage = useSendVoiceMessage();
 
-  // Countdown timer
+  // Countdown timer — ticks only while connected
   useEffect(() => {
     const interval = setInterval(() => {
-      const elapsed = (Date.now() - Date.parse(startedAt)) / 1000;
-      const remaining = Math.max(0, timeLimit * 60 - elapsed);
+      const elapsedThisVisit = (Date.now() - joinedAt.current) / 1000;
+      const remaining = Math.max(0, timeLimit * 60 - initialElapsed - elapsedThisVisit);
       setRemainingSeconds(remaining);
       if (remaining <= 0) {
         clearInterval(interval);
@@ -214,7 +225,7 @@ function ActiveRoom({ sessionId, timeLimit, startedAt, code, language, onCodeCha
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [timeLimit, startedAt, sessionId, navigate]);
+  }, [timeLimit, initialElapsed, sessionId, navigate]);
 
   const latest = useRef({ code, language, agentState });
   latest.current = { code, language, agentState };
