@@ -108,6 +108,8 @@ export default function InterviewRoomPage() {
   const [connection, setConnection] = useState<VoiceToken | null>(null);
   const [sessionMeta, setSessionMeta] = useState<{ timeLimit: number; startedAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string>(DEFAULT_CODE);
+  const [language, setLanguage] = useState<string>(DEFAULT_LANGUAGE);
 
   useEffect(() => {
     if (!id) return;
@@ -116,11 +118,29 @@ export default function InterviewRoomPage() {
       .then(([token, session]) => {
         setConnection(token);
         setSessionMeta({ timeLimit: session.timeLimit, startedAt: session.startedAt ?? session.createdAt });
+        if (session.code) setCode(session.code);
+        if (session.languageId) setLanguage(session.languageId);
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Failed to get voice token"),
       );
   }, [id, searchParams]);
+
+  const codeRef = useRef(code);
+  const languageRef = useRef(language);
+  codeRef.current = code;
+  languageRef.current = language;
+
+  const handleDisconnected = useCallback(() => {
+    const elapsed = sessionMeta
+      ? (Date.now() - Date.parse(sessionMeta.startedAt)) / 1000
+      : 0;
+    api.sessions.saveState(id!, {
+      code: codeRef.current,
+      languageId: languageRef.current,
+      elapsedSeconds: Math.round(elapsed),
+    }).finally(() => navigate(`/sessions/${id}`));
+  }, [id, sessionMeta, navigate]);
 
   if (error) {
     return (
@@ -141,24 +161,40 @@ export default function InterviewRoomPage() {
       connect
       audio
       style={{ height: "100vh" }}
-      onDisconnected={() => navigate(`/sessions/${id}`)}
+      onDisconnected={handleDisconnected}
     >
       <RoomAudioRenderer />
-      <ActiveRoom sessionId={id!} timeLimit={sessionMeta.timeLimit} startedAt={sessionMeta.startedAt} />
+      <ActiveRoom
+        sessionId={id!}
+        timeLimit={sessionMeta.timeLimit}
+        startedAt={sessionMeta.startedAt}
+        code={code}
+        language={language}
+        onCodeChange={setCode}
+        onLanguageChange={setLanguage}
+      />
     </LiveKitRoom>
   );
 }
 
 // ─── Active room (inside LiveKitRoom) ────────────────────────────────────────
 
-function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; timeLimit: number; startedAt: string }) {
+interface ActiveRoomProps {
+  sessionId: string;
+  timeLimit: number;
+  startedAt: string;
+  code: string;
+  language: string;
+  onCodeChange: (code: string) => void;
+  onLanguageChange: (language: string) => void;
+}
+
+function ActiveRoom({ sessionId, timeLimit, startedAt, code, language, onCodeChange, onLanguageChange }: ActiveRoomProps) {
   const navigate = useNavigate();
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
   const userIsSpeaking = useIsSpeaking(localParticipant);
 
-  const [code, setCode] = useState<string>(DEFAULT_CODE);
-  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const [remainingSeconds, setRemainingSeconds] = useState(() => {
     const elapsed = (Date.now() - Date.parse(startedAt)) / 1000;
     return Math.max(0, timeLimit * 60 - elapsed);
@@ -180,7 +216,6 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
     return () => clearInterval(interval);
   }, [timeLimit, startedAt, sessionId, navigate]);
 
-  // Single ref to expose latest values to callbacks without re-running effects.
   const latest = useRef({ code, language, agentState });
   latest.current = { code, language, agentState };
 
@@ -193,18 +228,13 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
     }
   };
 
-  // Fire "interrupt" at most once per agent turn. Reset whenever the agent is
-  // not speaking so the next turn is interruptible again.
+  // Fire "interrupt" at most once per agent turn.
   const hasInterruptedRef = useRef(false);
   useEffect(() => {
     if (agentState !== "speaking") hasInterruptedRef.current = false;
   }, [agentState]);
 
-  // When the user stops speaking, sync the latest code so the agent has it
-  // before VAD endpointing triggers its reply. We deliberately do NOT send
-  // anything while the user is still speaking — that would stall the agent's
-  // interruption pipeline and delay voice barge-in. Server-side VAD handles
-  // the actual "stop agent TTS" interrupt on its own.
+  // When the user stops speaking, sync the latest code before VAD reply.
   const wasSpeakingRef = useRef(false);
   useEffect(() => {
     if (userIsSpeaking) {
@@ -223,7 +253,7 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
   const handleEditorChange = useCallback(
     (value: string | undefined) => {
       const newCode = value ?? "";
-      setCode(newCode);
+      onCodeChange(newCode);
 
       if (latest.current.agentState === "speaking" && !hasInterruptedRef.current) {
         hasInterruptedRef.current = true;
@@ -235,7 +265,7 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
         sendMessage({ type: "code", language: latest.current.language, code: newCode });
       }, VOICE_RESPONSE_DELAY_MS);
     },
-    [sendMessage],
+    [sendMessage, onCodeChange],
   );
 
   return (
@@ -243,7 +273,7 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
       <EditorPane
         language={language}
         code={code}
-        onLanguageChange={setLanguage}
+        onLanguageChange={onLanguageChange}
         onCodeChange={handleEditorChange}
       />
       <VoicePane
@@ -251,7 +281,6 @@ function ActiveRoom({ sessionId, timeLimit, startedAt }: { sessionId: string; ti
         userIsSpeaking={userIsSpeaking}
         audioTrack={audioTrack}
         remainingSeconds={remainingSeconds}
-        onDisconnect={() => navigate(`/sessions/${sessionId}`)}
       />
     </main>
   );
@@ -318,13 +347,11 @@ function VoicePane({
   userIsSpeaking,
   audioTrack,
   remainingSeconds,
-  onDisconnect,
 }: {
   agentState: AgentState;
   userIsSpeaking: boolean;
   audioTrack: AudioTrack;
   remainingSeconds: number;
-  onDisconnect: () => void;
 }) {
   const mins = Math.floor(remainingSeconds / 60);
   const secs = Math.floor(remainingSeconds % 60);
@@ -340,7 +367,7 @@ function VoicePane({
       <div style={styles.visualizer}>
         {audioTrack && <BarVisualizer state={agentState} barCount={5} trackRef={audioTrack} />}
       </div>
-      <DisconnectButton onClick={onDisconnect}>End conversation</DisconnectButton>
+      <DisconnectButton>End conversation</DisconnectButton>
     </div>
   );
 }

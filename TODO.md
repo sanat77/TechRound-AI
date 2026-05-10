@@ -2,9 +2,9 @@
 
 ## P0 — Launch blockers
 
-1. Persist full conversation history (voice turns + code updates) to S3, referenced by session ID in DynamoDB. On rejoin, load history into agent's chat context to resume where left off.
-2. Change code context from replace-in-place to versioned user messages — each code update appends a user message showing the current code so the agent has full edit history.
-3. Persist editor state (code, language) to session record on disconnect. Restore on rejoin so the editor picks up where it was left off.
+1. ~~Persist full conversation history (voice turns + code updates) to S3, referenced by session ID in DynamoDB. On rejoin, load history into agent's chat context to resume where left off.~~ ✅
+2. ~~Change code context from replace-in-place to versioned user messages — each code update appends a user message showing the current code so the agent has full edit history.~~ ✅
+3. ~~Persist editor state (code, language) to session record on disconnect. Restore on rejoin so the editor picks up where it was left off.~~ ✅
 4. Pause timer when user leaves the room (track `elapsedSeconds` in DynamoDB). Resume from saved elapsed time on rejoin. Timer only stops permanently when it hits 0 or user ends session early.
 5. Integrate Stripe payment gateway into `POST /api/v1/subscriptions` for BASIC/PREMIUM tiers (verify payment before creating subscription).
 6. Add profile page where users can view current tier and request upgrade/downgrade.

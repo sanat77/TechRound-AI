@@ -99,35 +99,27 @@ def parse_room_metadata(metadata: str) -> tuple[str, str, str, str, str]:
 
 
 class CodeContextManager:
-    """Maintains a single "current code" system message in the agent's chat
-    context, replacing it on each update so context never accumulates.
+    """Appends each code update as a system message so the agent has full edit
+    history without interfering with turn-taking.
 
-    The LLM reads from ``agent.chat_ctx``, NOT ``session.history`` — these are
-    separate objects — so updates must go through ``agent.update_chat_ctx()``.
+    Deduplicates: only appends when code actually changes.
     """
 
     def __init__(self, agent: agents.Agent) -> None:
         self._agent = agent
-        self._message_id: Optional[str] = None
+        self._last_code: str = ""
+        self.CODE_CONTEXT_PREFIX = "[Current code — "
+
+    def _format_code(self, language: str, code: str) -> str:
+        return f"{self.CODE_CONTEXT_PREFIX}{language}]\n```{language}\n{code}\n```"
 
     async def set(self, language: str, code: str) -> None:
+        if code == self._last_code:
+            return
+        self._last_code = code
         ctx = self._agent.chat_ctx.copy()
-        if self._message_id:
-            idx = ctx.index_by_id(self._message_id)
-            if idx is not None:
-                ctx.items.pop(idx)
-        new_message = ctx.add_message(role="system", content=_format_code(language, code))
-        self._message_id = new_message.id
+        ctx.add_message(role="system", content=self._format_code(language, code))
         await self._agent.update_chat_ctx(ctx)
-
-
-def _format_code(language: str, code: str) -> str:
-    return (
-        f"[Current code — {language}]\n"
-        f"```{language}\n{code}\n```\n"
-        "The above is the candidate's current code in their editor. "
-        "You CAN see this code. Reference it directly when relevant."
-    )
 
 
 # ─── Speech controller ───────────────────────────────────────────────────────
@@ -248,32 +240,39 @@ async def load_history(session_id: str, user_id: str) -> list[dict]:
 async def restore_history(agent: agents.Agent, session_id: str, user_id: str) -> bool:
     """Load history and inject into agent context. Returns True if session was resumed."""
     history = await load_history(session_id, user_id)
-    turns = [m for m in history if m.get("role") in ("user", "assistant")]
-    if not turns:
+    if not history:
         return False
 
-    logger.info("Resuming session with %d messages", len(turns))
+    logger.info("Resuming session with %d messages", len(history))
     chat_ctx = agent.chat_ctx.copy()
-    for msg in turns:
+    for msg in history:
         chat_ctx.add_message(role=msg["role"], content=msg["content"])
     await agent.update_chat_ctx(chat_ctx)
     return True
 
 
 def install_history_persistence(
-    session: AgentSession, agent: agents.Agent, session_id: str, user_id: str
+    session: AgentSession, agent: agents.Agent, session_id: str, user_id: str, context: CodeContextManager
 ) -> None:
     """Persist chat context when agent finishes speaking (complete turns only)."""
     if not session_id:
         return
+
+    def _should_save(item) -> bool:
+        if not hasattr(item, "role") or not hasattr(item, "text_content") or not item.text_content:
+            return False
+        if item.role in ("user", "assistant"):
+            return True
+        if item.role == "system" and item.text_content.startswith(context.CODE_CONTEXT_PREFIX):
+            return True
+        return False
 
     def _on_state_changed(event):
         if event.old_state == "speaking" and event.new_state != "speaking":
             messages = [
                 {"role": item.role, "content": item.text_content}
                 for item in agent.chat_ctx.items
-                if hasattr(item, "role") and hasattr(item, "text_content")
-                and item.text_content and item.role in ("user", "assistant")
+                if _should_save(item)
             ]
             asyncio.create_task(post_history(session_id, user_id, messages))
 
@@ -304,7 +303,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     context = CodeContextManager(agent)
     speech = SpeechController(session)
     install_data_channel_handler(ctx, build_handlers(context, speech))
-    install_history_persistence(session, agent, session_id, user_id)
+    install_history_persistence(session, agent, session_id, user_id, context)
 
     speech.generate_reply(instructions=greeting)
 

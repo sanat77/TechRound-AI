@@ -34,4 +34,19 @@ router.post("/:id/end", requireAuth, requireSessionOwnership, asyncHandler(async
   sendSuccess(res, session);
 }));
 
+/** PATCH /:id/state — persist editor + timer state (called on disconnect) */
+router.patch("/:id/state", requireAuth, requireSessionOwnership, asyncHandler(async (req, res) => {
+  const { code, languageId, elapsedSeconds } = req.body as {
+    code?: string;
+    languageId?: string;
+    elapsedSeconds?: number;
+  };
+  const session = await sessionService.update(req.auth!.userId, req.params["id"]!, {
+    ...(code !== undefined && { code }),
+    ...(languageId !== undefined && { languageId }),
+    ...(elapsedSeconds !== undefined && { elapsedSeconds }),
+  });
+  sendSuccess(res, session);
+}));
+
 export default router;

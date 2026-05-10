@@ -121,6 +121,11 @@ export const api = {
     get: (id: string) => apiFetch<Session>(`/api/v1/sessions/${id}`),
     end: (id: string) =>
       apiFetch<Session>(`/api/v1/sessions/${id}/end`, { method: "POST" }),
+    saveState: (id: string, state: { code?: string; languageId?: string; elapsedSeconds?: number }) =>
+      apiFetch<Session>(`/api/v1/sessions/${id}/state`, {
+        method: "PATCH",
+        body: JSON.stringify(state),
+      }),
   },
 
   voice: {
