@@ -5,10 +5,11 @@
 import { mongoProblemRepository } from "../modules/problems/problem.repository.mongo.js";
 import { createProblemService } from "../modules/problems/problem.service.js";
 import { dynamoSessionRepository } from "../modules/sessions/session.repository.dynamo.js";
+import { s3SessionBlobStore } from "../modules/sessions/session.blob-store.s3.js";
 import { createSessionService } from "../modules/sessions/session.service.js";
 import { dynamoSubscriptionRepository } from "../modules/subscriptions/subscription.repository.dynamo.js";
 import { createSubscriptionService } from "../modules/subscriptions/subscription.service.js";
 
 export const problemService = createProblemService(mongoProblemRepository);
 export const subscriptionService = createSubscriptionService(dynamoSubscriptionRepository, dynamoSessionRepository);
-export const sessionService = createSessionService(dynamoSessionRepository, problemService, subscriptionService);
+export const sessionService = createSessionService(dynamoSessionRepository, s3SessionBlobStore, problemService, subscriptionService);

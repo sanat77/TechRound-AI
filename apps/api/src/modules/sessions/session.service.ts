@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type { Session, SessionStatus, UserSessionSummary, Difficulty } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
+import type { SessionBlobStore } from "./session.blob-store.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
 import type { createProblemService } from "../problems/problem.service.js";
 import type { createSubscriptionService } from "../subscriptions/subscription.service.js";
@@ -10,6 +11,7 @@ type SubscriptionService = ReturnType<typeof createSubscriptionService>;
 
 export function createSessionService(
   repo: SessionRepository,
+  blobStore: SessionBlobStore,
   problemService: ProblemService,
   subscriptionService: SubscriptionService,
 ) {
@@ -58,6 +60,25 @@ export function createSessionService(
       }
       const now = new Date().toISOString();
       return repo.update(userId, id, { status: "ENDED", phase: "DEBRIEF", endedAt: now, updatedAt: now });
+    },
+
+    async update(userId: string, id: string, patch: Partial<Session>): Promise<Session> {
+      return repo.update(userId, id, { ...patch, updatedAt: new Date().toISOString() });
+    },
+
+    async saveHistory(userId: string, sessionId: string, messages: unknown[]): Promise<string> {
+      const key = `${userId}/${sessionId}/${Date.now()}.json`;
+      await blobStore.put(key, JSON.stringify({ messages }));
+      await repo.update(userId, sessionId, { historyS3Key: key, updatedAt: new Date().toISOString() });
+      return key;
+    },
+
+    async loadHistory(userId: string, sessionId: string): Promise<unknown[]> {
+      const session = await repo.findById(userId, sessionId);
+      if (!session?.historyS3Key) return [];
+      const data = await blobStore.get(session.historyS3Key);
+      if (!data) return [];
+      return JSON.parse(data).messages ?? [];
     },
   };
 }

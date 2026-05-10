@@ -20,14 +20,15 @@ export interface Session {
   credits: number; // 1 credit = 15 minutes
   problemId: string;
   languageId?: string;
+  code?: string;
+  elapsedSeconds?: number; // time spent in room, paused on leave
+  historyS3Key?: string; // S3 key for latest conversation history snapshot
   createdAt: string; // ISO 8601
-  updatedAt: string; // ISO 8601 — updated on every state transition
+  updatedAt: string; // ISO 8601
   startedAt?: string;
   endedAt?: string;
   liveKitRoomName?: string;
-  // TODO(M4): transcriptKey — S3 key for session transcript
   transcriptKey?: string;
-  // TODO(M5): reportId — async debrief report reference
   reportId?: string;
 }
 

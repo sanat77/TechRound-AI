@@ -13,6 +13,7 @@ export interface CognitoConstructProps {
 export class CognitoConstruct extends cdk.NestedStack {
   public readonly userPool: cognito.UserPool;
   public readonly userPoolClient: cognito.UserPoolClient;
+  public readonly agentClient: cognito.UserPoolClient;
 
   constructor(scope: Construct, id: string, props: CognitoConstructProps) {
     super(scope, id);
@@ -75,5 +76,23 @@ export class CognitoConstruct extends cdk.NestedStack {
       refreshTokenValidity: cdk.Duration.days(7),
       preventUserExistenceErrors: true,
     });
+
+    // ── Resource Server (defines scopes for machine-to-machine auth) ─────────
+    const resourceServer = this.userPool.addResourceServer("ResourceServer", {
+      identifier: `techround-${stage}`,
+      scopes: [{ scopeName: "internal", scopeDescription: "Internal service access" }],
+    });
+
+    // ── Agent App Client (client credentials grant) ──────────────────────────
+    this.agentClient = this.userPool.addClient("AgentClient", {
+      userPoolClientName: `techround-${stage}-agent`,
+      generateSecret: true,
+      oAuth: {
+        flows: { clientCredentials: true },
+        scopes: [cognito.OAuthScope.custom(`techround-${stage}/internal`)],
+      },
+      accessTokenValidity: cdk.Duration.hours(1),
+    });
+    this.agentClient.node.addDependency(resourceServer);
   }
 }

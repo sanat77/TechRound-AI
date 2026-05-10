@@ -3,6 +3,7 @@ import authRouter from "./auth.js";
 import setupRouter from "./setup.js";
 import sessionsRouter from "./sessions.js";
 import voiceRouter from "./voice.js";
+import historyRouter from "./history.js";
 import problemsRouter from "./problems.js";
 import subscriptionsRouter from "./subscriptions.js";
 
@@ -12,6 +13,7 @@ router.use("/auth", authRouter);
 router.use("/setup", setupRouter);
 router.use("/sessions", sessionsRouter);
 router.use("/sessions/:id/voice", voiceRouter);
+router.use("/sessions/:id/history", historyRouter);
 router.use("/problems", problemsRouter);
 router.use("/subscriptions", subscriptionsRouter);
 

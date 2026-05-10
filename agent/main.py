@@ -2,12 +2,13 @@
 TechRound voice agent entrypoint.
 
 Flow:
-  1. Connect to a LiveKit room. Room metadata carries "agent_type:problem_context".
-  2. Start an AgentSession (STT + LLM + TTS + VAD) with the chosen agent.
-  3. Handle three message types on the VOICE_DATA_TOPIC data channel (see
+  1. Connect to a LiveKit room. Room metadata carries
+     "agent_type:tier:userId:sessionId:problem_context".
+  2. Load conversation history from the API if resuming a session.
+  3. Start an AgentSession (STT + LLM + TTS + VAD) with the chosen agent.
+  4. Handle three message types on the VOICE_DATA_TOPIC data channel (see
      protocol.py): "interrupt", "context", "code".
-  4. Voice turn-taking is handled by LiveKit VAD endpointing; typing
-     turn-taking is handled by the frontend debounce + the messages above.
+  5. Persist conversation history to the API after each complete agent turn.
 """
 
 import asyncio
@@ -16,6 +17,7 @@ import logging
 from typing import Awaitable, Callable, Optional
 
 from dotenv import load_dotenv
+load_dotenv()
 
 from livekit import agents, rtc
 from livekit.agents import AgentSession, AgentServer, TurnHandlingOptions
@@ -23,6 +25,7 @@ from livekit.agents.voice import SpeechHandle
 from livekit.plugins import openai, silero
 
 from agents import AGENT_REGISTRY
+from api_client import get_history, post_history
 from protocol import (
     MSG_CODE,
     MSG_CONTEXT,
@@ -31,8 +34,6 @@ from protocol import (
     VOICE_DATA_TOPIC,
 )
 from tier_config import TIER_CONFIGS, DEFAULT_TIER
-
-load_dotenv()
 
 logger = logging.getLogger("techround-agent")
 logger.setLevel(logging.INFO)
@@ -83,16 +84,15 @@ def create_session(tier: str = DEFAULT_TIER) -> AgentSession:
 # ─── Room metadata ────────────────────────────────────────────────────────────
 
 
-def parse_room_metadata(metadata: str) -> tuple[str, str, str]:
-    """Parse room metadata of the form 'agent_type:tier:problem_context'.
-
-    Falls back to the default agent and FREE tier if values are unknown.
-    """
-    parts = (metadata or "").split(":", 2)
+def parse_room_metadata(metadata: str) -> tuple[str, str, str, str, str]:
+    """Parse room metadata: 'agent_type:tier:userId:sessionId:problem_context'."""
+    parts = (metadata or "").split(":", 4)
     agent_type = parts[0] if parts[0] in AGENT_REGISTRY else DEFAULT_AGENT
     tier = parts[1] if len(parts) > 1 and parts[1] in TIER_CONFIGS else DEFAULT_TIER
-    problem_context = parts[2] if len(parts) > 2 else ""
-    return agent_type, tier, problem_context
+    user_id = parts[2] if len(parts) > 2 else ""
+    session_id = parts[3] if len(parts) > 3 else ""
+    problem_context = parts[4] if len(parts) > 4 else ""
+    return agent_type, tier, user_id, session_id, problem_context
 
 
 # ─── Code context manager ────────────────────────────────────────────────────
@@ -231,6 +231,55 @@ def install_data_channel_handler(
     ctx.room.on("data_received", on_packet)
 
 
+# ─── History persistence ──────────────────────────────────────────────────────
+
+
+async def load_history(session_id: str, user_id: str) -> list[dict]:
+    """Fetch conversation history from the API."""
+    if not session_id:
+        return []
+    try:
+        return await get_history(session_id, user_id)
+    except Exception as e:
+        logger.warning("Could not load history: %s", e)
+        return []
+
+
+async def restore_history(agent: agents.Agent, session_id: str, user_id: str) -> bool:
+    """Load history and inject into agent context. Returns True if session was resumed."""
+    history = await load_history(session_id, user_id)
+    turns = [m for m in history if m.get("role") in ("user", "assistant")]
+    if not turns:
+        return False
+
+    logger.info("Resuming session with %d messages", len(turns))
+    chat_ctx = agent.chat_ctx.copy()
+    for msg in turns:
+        chat_ctx.add_message(role=msg["role"], content=msg["content"])
+    await agent.update_chat_ctx(chat_ctx)
+    return True
+
+
+def install_history_persistence(
+    session: AgentSession, agent: agents.Agent, session_id: str, user_id: str
+) -> None:
+    """Persist chat context when agent finishes speaking (complete turns only)."""
+    if not session_id:
+        return
+
+    def _on_state_changed(event):
+        if event.old_state == "speaking" and event.new_state != "speaking":
+            messages = [
+                {"role": item.role, "content": item.text_content}
+                for item in agent.chat_ctx.items
+                if hasattr(item, "role") and hasattr(item, "text_content")
+                and item.text_content and item.role in ("user", "assistant")
+            ]
+            asyncio.create_task(post_history(session_id, user_id, messages))
+
+    session.on("agent_state_changed", _on_state_changed)
+
+
 # ─── Entrypoint ───────────────────────────────────────────────────────────────
 
 
@@ -238,18 +287,26 @@ def install_data_channel_handler(
 async def entrypoint(ctx: agents.JobContext) -> None:
     await ctx.connect()
 
-    agent_type, tier, problem_context = parse_room_metadata(ctx.room.metadata or "")
-    logger.info("Starting agent type=%s tier=%s", agent_type, tier)
+    agent_type, tier, user_id, session_id, problem_context = parse_room_metadata(ctx.room.metadata or "")
+    logger.info("Starting agent type=%s tier=%s session=%s", agent_type, tier, session_id)
 
     agent = AGENT_REGISTRY[agent_type](problem_context=problem_context)
     session = create_session(tier)
+
+    resumed = await restore_history(agent, session_id, user_id)
+    greeting = (
+        "Welcome the candidate back briefly and continue where you left off."
+        if resumed else GREETING_INSTRUCTION
+    )
+
     await session.start(room=ctx.room, agent=agent)
 
     context = CodeContextManager(agent)
     speech = SpeechController(session)
     install_data_channel_handler(ctx, build_handlers(context, speech))
+    install_history_persistence(session, agent, session_id, user_id)
 
-    speech.generate_reply(instructions=GREETING_INSTRUCTION)
+    speech.generate_reply(instructions=greeting)
 
 
 if __name__ == "__main__":

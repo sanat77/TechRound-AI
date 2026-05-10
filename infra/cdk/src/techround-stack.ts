@@ -2,6 +2,7 @@ import * as cdk from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { CognitoConstruct } from "./constructs/cognito";
 import { DynamoConstruct } from "./constructs/dynamo";
+import { S3Construct } from "./constructs/s3";
 import { ApiRenderUser } from "./constructs/api-render-user";
 
 export interface TechRoundStackProps extends cdk.StackProps {
@@ -17,6 +18,9 @@ export class TechRoundStack extends cdk.Stack {
     // ── DynamoDB (must be created before Cognito — Lambda needs table ref) ───
     const dynamo = new DynamoConstruct(this, "Dynamo", { stage });
 
+    // ── S3 ───────────────────────────────────────────────────────────────────
+    const s3 = new S3Construct(this, "S3", { stage });
+
     // ── Cognito ──────────────────────────────────────────────────────────────
     const cognito = new CognitoConstruct(this, "Cognito", {
       stage,
@@ -31,6 +35,7 @@ export class TechRoundStack extends cdk.Stack {
       sessionsTable: dynamo.sessionsTable,
       usersTable: dynamo.usersTable,
       subscriptionsTable: dynamo.subscriptionsTable,
+      sessionsBucket: s3.sessionsBucket,
     });
 
     // ── Outputs (consumed by API env vars) ───────────────────────────────────
@@ -62,6 +67,11 @@ export class TechRoundStack extends cdk.Stack {
     new cdk.CfnOutput(this, "SubscriptionsTableName", {
       value: dynamo.subscriptionsTable.tableName,
       exportName: `TechRound-${stage}-SubscriptionsTableName`,
+    });
+
+    new cdk.CfnOutput(this, "SessionsBucketName", {
+      value: s3.sessionsBucket.bucketName,
+      exportName: `TechRound-${stage}-SessionsBucketName`,
     });
 
     // TODO(M5): add SQS + Lambda scoring worker construct
