@@ -2,7 +2,11 @@ import { AccountTier, BillingFrequency, SubscriptionStatus, TIER_CONFIGS, TIER_P
 import type { Subscription } from "@techround/shared";
 import type { SubscriptionRepository } from "./subscription.repository.js";
 import type { SessionRepository } from "../sessions/session.repository.js";
-import { BadRequestError } from "../../lib/errors.js";
+import type { userRepository } from "../users/user.repository.js";
+import { BadRequestError, PaymentError, AppError } from "../../lib/errors.js";
+import { stripeService } from "../payments/stripe.service.js";
+
+type UserRepository = typeof userRepository;
 
 function computeDates(start: Date, frequency: BillingFrequency): { startDate: string; endDate: string; nextBillingDate: string } {
   const end = new Date(start);
@@ -48,7 +52,36 @@ function computeProration(current: Subscription, today: string): number {
 export function createSubscriptionService(
   subRepo: SubscriptionRepository,
   sessionRepo: SessionRepository,
+  userRepo: UserRepository,
 ) {
+  async function resolveAndCharge(userId: string, amountCents: number, paymentMethodId?: string): Promise<void> {
+    if (amountCents <= 0) return;
+
+    try {
+      const user = await userRepo.findByCognitoSub(userId);
+      if (!user) throw new BadRequestError("User not found");
+
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        customerId = await stripeService.createCustomer(userId);
+        await userRepo.setStripeCustomerId(user.email, customerId);
+      }
+
+      if (paymentMethodId) {
+        await stripeService.attachPaymentMethod(customerId, paymentMethodId);
+        await userRepo.setDefaultPaymentMethod(user.email, paymentMethodId);
+      }
+
+      const pmId = paymentMethodId ?? user.defaultPaymentMethodId;
+      if (!pmId) throw new BadRequestError("No payment method on file");
+
+      await stripeService.chargeWithFallback(customerId, pmId, amountCents);
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new PaymentError(err instanceof Error ? err.message : "Payment failed");
+    }
+  }
+
   return {
     async getActive(userId: string) {
       return subRepo.getActive(userId);
@@ -89,7 +122,13 @@ export function createSubscriptionService(
       return { amountDueCents: Math.max(0, newPrice - creditCents), creditCents };
     },
 
-    async createSubscription(userId: string, email: string, tier: AccountTier, frequency: BillingFrequency) {
+    async createSubscription(userId: string, email: string, tier: AccountTier, frequency: BillingFrequency, paymentMethodId?: string) {
+      if (tier !== AccountTier.Free) {
+        if (!paymentMethodId) throw new BadRequestError("Payment method required for paid tiers");
+        const amountCents = TIER_PRICES[tier][frequency];
+        await resolveAndCharge(userId, amountCents, paymentMethodId);
+      }
+
       const existing = await subRepo.getActive(userId);
       if (existing) {
         await subRepo.cancel(userId, existing.startDate, new Date().toISOString());
@@ -124,9 +163,8 @@ export function createSubscriptionService(
         const newPrice = TIER_PRICES[newTier][frequency];
         const amountDueCents = Math.max(0, newPrice - creditCents);
 
-        // TODO: Stripe — charge amountDueCents here. If payment fails, throw and touch nothing.
+        await resolveAndCharge(userId, amountDueCents);
 
-        // Payment succeeded — apply changes
         await subRepo.deletePending(userId);
         await subRepo.cancel(userId, current.startDate, now);
 
@@ -177,7 +215,7 @@ export function createSubscriptionService(
         const creditCents = computeProration(current, today);
         const amountDueCents = Math.max(0, newPrice - creditCents);
 
-        // TODO: Stripe — charge amountDueCents here. If payment fails, throw and touch nothing.
+        await resolveAndCharge(userId, amountDueCents);
 
         await subRepo.deletePending(userId);
         await subRepo.cancel(userId, current.startDate, now);
@@ -235,6 +273,16 @@ export function createSubscriptionService(
       }
 
       return tier;
+    },
+
+    async chargeRenewal(userId: string): Promise<{ tier: AccountTier; amountCents: number }> {
+      const sub = await subRepo.getActive(userId);
+      if (!sub) throw new BadRequestError("No active subscription");
+      if (sub.tier === AccountTier.Free) throw new BadRequestError("Free tier does not renew");
+
+      const amountCents = TIER_PRICES[sub.tier][sub.billingFrequency];
+      await resolveAndCharge(userId, amountCents);
+      return { tier: sub.tier, amountCents };
     },
   };
 }

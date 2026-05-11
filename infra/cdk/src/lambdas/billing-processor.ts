@@ -1,10 +1,55 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 import type { SQSEvent } from "aws-lambda";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const sm = new SecretsManagerClient({});
 const TABLE = process.env.SUBSCRIPTIONS_TABLE_NAME!;
+const API_BASE_URL = process.env.API_BASE_URL!;
+const COGNITO_TOKEN_URL = process.env.COGNITO_TOKEN_URL!;
+const SECRET_NAME = process.env.LAMBDA_CREDENTIALS_SECRET_NAME!;
 const MAX_RETRIES = 3;
+
+interface Credentials { clientId: string; clientSecret: string }
+let credentials: Credentials | null = null;
+let token: { value: string; expiresAt: number } | null = null;
+
+async function getCredentials(): Promise<Credentials> {
+  if (credentials) return credentials;
+  const result = await sm.send(new GetSecretValueCommand({ SecretId: SECRET_NAME }));
+  credentials = JSON.parse(result.SecretString!) as Credentials;
+  return credentials;
+}
+
+async function getToken(): Promise<string> {
+  if (token && Date.now() < token.expiresAt) return token.value;
+  const { clientId, clientSecret } = await getCredentials();
+  const response = await fetch(COGNITO_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
+    },
+    body: new URLSearchParams({ grant_type: "client_credentials" }),
+  });
+  if (!response.ok) throw new Error(`Token request failed: ${response.status}`);
+  const data = await response.json() as { access_token: string; expires_in: number };
+  token = { value: data.access_token, expiresAt: Date.now() + (data.expires_in - 60) * 1000 };
+  return token.value;
+}
+
+async function chargeViaApi(userId: string): Promise<boolean> {
+  const accessToken = await getToken();
+  const response = await fetch(`${API_BASE_URL}/api/v1/subscriptions/renew`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "x-user-id": userId,
+    },
+  });
+  return response.ok;
+}
 
 function pk(userId: string) { return `Pk#${userId}`; }
 
@@ -44,7 +89,7 @@ export async function handler(event: SQSEvent) {
     if (!sub) continue;
 
     // TODO: Stripe — charge sub.paymentMethodId for TIER_PRICES[sub.tier][sub.billingFrequency]
-    const paymentSucceeded = true;
+    const paymentSucceeded = await chargeViaApi(userId);
 
     if (paymentSucceeded) {
       // Renew: advance dates by one period

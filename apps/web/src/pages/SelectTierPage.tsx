@@ -1,32 +1,52 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements } from "@stripe/react-stripe-js";
 import { api, ApiRequestError } from "../lib/api.js";
-import { BillingFrequency } from "@techround/shared";
+import { AccountTier, BillingFrequency } from "@techround/shared";
+import PaymentForm from "../components/PaymentForm.js";
+
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 const TIERS = [
-  { value: "FREE", label: "Free", description: "2 credits/month (up to 30 min)", monthly: "$0", annual: "$0" },
-  { value: "BASIC", label: "Basic", description: "40 credits/month (up to 10 hrs)", monthly: "$9/mo", annual: "$90/yr" },
-  { value: "PREMIUM", label: "Premium", description: "Unlimited interviews", monthly: "$29/mo", annual: "$290/yr" },
+  { value: AccountTier.Free, label: "Free", description: "2 credits/month (up to 30 min)", monthly: "$0", annual: "$0" },
+  { value: AccountTier.Basic, label: "Basic", description: "40 credits/month (up to 10 hrs)", monthly: "$9/mo", annual: "$90/yr" },
+  { value: AccountTier.Premium, label: "Premium", description: "Unlimited interviews", monthly: "$29/mo", annual: "$290/yr" },
 ] as const;
 
 export default function SelectTierPage() {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<AccountTier | "">("");
   const [frequency, setFrequency] = useState<BillingFrequency>(BillingFrequency.Monthly);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSelect(e: React.FormEvent) {
+  const isPaid = selected === AccountTier.Basic || selected === AccountTier.Premium;
+
+  async function handleFreeSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selected) return;
+    if (selected !== AccountTier.Free) return;
     setError(null);
     setLoading(true);
     try {
-      // TODO: for BASIC/PREMIUM, redirect to payment gateway before creating subscription
       await api.subscriptions.create(selected, frequency);
       navigate("/dashboard");
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Failed to create subscription");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePayment(paymentMethodId: string) {
+    if (!selected || !isPaid) return;
+    setError(null);
+    setLoading(true);
+    try {
+      await api.subscriptions.create(selected, frequency, paymentMethodId);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Payment failed");
     } finally {
       setLoading(false);
     }
@@ -53,7 +73,7 @@ export default function SelectTierPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSelect} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {TIERS.map((t) => (
           <label
             key={t.value}
@@ -82,13 +102,29 @@ export default function SelectTierPage() {
             <span style={{ fontWeight: 600 }}>{frequency === BillingFrequency.Monthly ? t.monthly : t.annual}</span>
           </label>
         ))}
+      </div>
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p style={{ color: "red", marginTop: 12 }}>{error}</p>}
 
-        <button type="submit" disabled={loading || !selected} style={{ marginTop: 8 }}>
-          {loading ? "Setting up…" : "Continue"}
-        </button>
-      </form>
+      {selected === AccountTier.Free && (
+        <form onSubmit={handleFreeSubmit}>
+          <button type="submit" disabled={loading} style={{ marginTop: 16, width: "100%" }}>
+            {loading ? "Setting up…" : "Continue with Free"}
+          </button>
+        </form>
+      )}
+
+      {isPaid && (
+        <Elements stripe={stripePromise}>
+          <PaymentForm
+            onPaymentMethod={handlePayment}
+            loading={loading}
+            buttonLabel={`Subscribe — ${frequency === BillingFrequency.Monthly
+              ? TIERS.find((t) => t.value === selected)?.monthly
+              : TIERS.find((t) => t.value === selected)?.annual}`}
+          />
+        </Elements>
+      )}
     </main>
   );
 }

@@ -24,4 +24,5 @@ export const env = {
   LIVEKIT_URL: requireEnv("LIVEKIT_URL"),
   MONGO_URI: requireEnv("MONGO_URI"),
   SESSION_BUCKET_NAME: requireEnv("SESSION_BUCKET_NAME"),
+  STRIPE_SECRET_KEY: requireEnv("STRIPE_SECRET_KEY"),
 } as const;

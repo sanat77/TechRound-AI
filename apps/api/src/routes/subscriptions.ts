@@ -28,16 +28,15 @@ router.delete("/pending", requireAuth, asyncHandler(async (req, res) => {
 }));
 
 // Initial subscription creation (from select-tier page)
-// TODO: integrate Stripe payment verification before creating BASIC/PREMIUM subscriptions
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
-  const { tier, billingFrequency } = req.body as { tier?: AccountTier; billingFrequency?: BillingFrequency };
+  const { tier, billingFrequency, paymentMethodId } = req.body as { tier?: AccountTier; billingFrequency?: BillingFrequency; paymentMethodId?: string };
   if (!tier || !VALID_TIERS.includes(tier)) {
     throw new AppError(400, "BAD_REQUEST", "Valid tier is required (FREE, BASIC, PREMIUM)");
   }
   if (!billingFrequency || !VALID_FREQUENCIES.includes(billingFrequency)) {
     throw new AppError(400, "BAD_REQUEST", "Valid billingFrequency is required (MONTHLY, ANNUAL)");
   }
-  await subscriptionService.createSubscription(req.auth!.userId, req.auth!.email, tier, billingFrequency);
+  await subscriptionService.createSubscription(req.auth!.userId, req.auth!.email, tier, billingFrequency, paymentMethodId);
   const sub = await subscriptionService.getActive(req.auth!.userId);
   sendSuccess(res, sub, 201);
 }));
@@ -79,6 +78,12 @@ router.post("/change-frequency", requireAuth, asyncHandler(async (req, res) => {
     throw new AppError(400, "BAD_REQUEST", "Valid billingFrequency is required (MONTHLY, ANNUAL)");
   }
   const result = await subscriptionService.changeFrequency(req.auth!.userId, req.auth!.email, billingFrequency as BillingFrequency);
+  sendSuccess(res, result);
+}));
+
+// Internal — called by billing-processor Lambda to charge renewal
+router.post("/renew", requireAuth, asyncHandler(async (req, res) => {
+  const result = await subscriptionService.chargeRenewal(req.auth!.userId);
   sendSuccess(res, result);
 }));
 

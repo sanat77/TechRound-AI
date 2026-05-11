@@ -5,20 +5,27 @@ import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as path from "path";
 import type { Construct } from "constructs";
 
 export interface SubscriptionSchedulerProps {
   stage: string;
   subscriptionsTable: dynamodb.Table;
+  apiBaseUrl: string;
+  cognitoDomain: string;
 }
 
 export class SubscriptionScheduler extends cdk.NestedStack {
   constructor(scope: Construct, id: string, props: SubscriptionSchedulerProps) {
     super(scope, id);
 
-    const { stage, subscriptionsTable } = props;
+    const { stage, subscriptionsTable, apiBaseUrl, cognitoDomain } = props;
     const lambdasDir = path.join(__dirname, "../../dist/lambdas");
+
+    const lambdaCredentials = secretsmanager.Secret.fromSecretNameV2(
+      this, "LambdaCredentials", `techround/${stage}/lambda-credentials`,
+    );
 
     // ── DLQs ─────────────────────────────────────────────────────────────────
     const transitionDlq = new sqs.Queue(this, "TransitionDLQ", {
@@ -77,8 +84,13 @@ export class SubscriptionScheduler extends cdk.NestedStack {
       timeout: cdk.Duration.seconds(60),
       environment: {
         SUBSCRIPTIONS_TABLE_NAME: subscriptionsTable.tableName,
+        API_BASE_URL: apiBaseUrl,
+        COGNITO_TOKEN_URL: cognitoDomain,
+        LAMBDA_CREDENTIALS_SECRET_NAME: `techround/${stage}/lambda-credentials`,
       },
     });
+
+    lambdaCredentials.grantRead(billingProcessor);
 
     // ── Permissions ──────────────────────────────────────────────────────────
     subscriptionsTable.grantReadData(scanner);

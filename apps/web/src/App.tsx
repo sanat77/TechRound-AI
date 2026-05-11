@@ -35,6 +35,22 @@ function RequireSubscription({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RequireNoSubscription({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [status, setStatus] = useState<"loading" | "active" | "none">("loading");
+
+  useEffect(() => {
+    if (!user) return;
+    api.subscriptions.getActive()
+      .then(() => setStatus("active"))
+      .catch(() => setStatus("none"));
+  }, [user]);
+
+  if (status === "loading") return <p style={{ textAlign: "center", marginTop: 60 }}>Loading…</p>;
+  if (status === "active") return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -48,7 +64,9 @@ export default function App() {
             path="/select-tier"
             element={
               <RequireAuth>
-                <SelectTierPage />
+                <RequireNoSubscription>
+                  <SelectTierPage />
+                </RequireNoSubscription>
               </RequireAuth>
             }
           />

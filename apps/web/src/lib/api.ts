@@ -143,10 +143,10 @@ export const api = {
       apiFetch<Subscription | null>("/api/v1/subscriptions/pending"),
     cancelPending: () =>
       apiFetch<null>("/api/v1/subscriptions/pending", { method: "DELETE" }),
-    create: (tier: string, billingFrequency: string) =>
+    create: (tier: string, billingFrequency: string, paymentMethodId?: string) =>
       apiFetch<Subscription>("/api/v1/subscriptions", {
         method: "POST",
-        body: JSON.stringify({ tier, billingFrequency }),
+        body: JSON.stringify({ tier, billingFrequency, paymentMethodId }),
       }),
     changeTier: (tier: string) =>
       apiFetch<{ action: string; amountDueCents: number; creditCents: number; effectiveDate: string; subscription: Subscription }>(
@@ -168,5 +168,23 @@ export const api = {
         "/api/v1/subscriptions/preview-frequency-change",
         { method: "POST", body: JSON.stringify({ billingFrequency }) },
       ),
+  },
+  paymentMethods: {
+    list: () =>
+      apiFetch<{ id: string; brand: string; last4: string; expMonth: number; expYear: number; isDefault: boolean }[]>(
+        "/api/v1/payment-methods",
+      ),
+    add: (paymentMethodId: string) =>
+      apiFetch<{ id: string }>("/api/v1/payment-methods", {
+        method: "POST",
+        body: JSON.stringify({ paymentMethodId }),
+      }),
+    setDefault: (paymentMethodId: string) =>
+      apiFetch<{ paymentMethodId: string }>("/api/v1/payment-methods/default", {
+        method: "PUT",
+        body: JSON.stringify({ paymentMethodId }),
+      }),
+    remove: (id: string) =>
+      apiFetch<null>(`/api/v1/payment-methods/${id}`, { method: "DELETE" }),
   },
 };

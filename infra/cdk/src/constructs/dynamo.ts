@@ -37,8 +37,7 @@ export class DynamoConstruct extends cdk.NestedStack {
     this.usersTable.addGlobalSecondaryIndex({
       indexName: "cognitoSub-index",
       partitionKey: { name: "cognitoSub", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.INCLUDE,
-      nonKeyAttributes: ["email"],
+      projectionType: dynamodb.ProjectionType.ALL,
     });
 
     this.subscriptionsTable = new dynamodb.Table(this, "SubscriptionsTable", {

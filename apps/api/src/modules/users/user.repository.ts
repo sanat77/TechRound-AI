@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { env } from "../../lib/env.js";
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: env.AWS_REGION }));
@@ -15,6 +15,8 @@ export interface UserRecord {
   verified: boolean;
   createdAt: string;
   updatedAt: string;
+  stripeCustomerId?: string;
+  defaultPaymentMethodId?: string;
 }
 
 export const userRepository = {
@@ -38,13 +40,31 @@ export const userRepository = {
     }));
     const item = result.Items?.[0];
     if (!item) return undefined;
-    return { email: item.email, name: item.name, cognitoSub: item.cognitoSub, verified: item.verified, createdAt: item.createdAt, updatedAt: item.updatedAt } as UserRecord;
+    return item as UserRecord;
   },
 
   async create(user: UserRecord): Promise<void> {
     await client.send(new PutCommand({
       TableName: TABLE,
       Item: { pk: pk(user.email), sk: SK, ...user },
+    }));
+  },
+
+  async setStripeCustomerId(email: string, stripeCustomerId: string): Promise<void> {
+    await client.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: { pk: pk(email), sk: SK },
+      UpdateExpression: "SET stripeCustomerId = :id",
+      ExpressionAttributeValues: { ":id": stripeCustomerId },
+    }));
+  },
+
+  async setDefaultPaymentMethod(email: string, paymentMethodId: string): Promise<void> {
+    await client.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: { pk: pk(email), sk: SK },
+      UpdateExpression: "SET defaultPaymentMethodId = :id",
+      ExpressionAttributeValues: { ":id": paymentMethodId },
     }));
   },
 };

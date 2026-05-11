@@ -40,9 +40,15 @@ export class TechRoundStack extends cdk.Stack {
     });
 
     // ── Subscription Scheduler (EventBridge + SQS + Lambdas) ─────────────────
+    const apiBaseUrl = stage === "prod"
+      ? "" // TODO: set prod URL
+      : "https://techround-ai.onrender.com";
+
     new SubscriptionScheduler(this, "SubscriptionScheduler", {
       stage,
       subscriptionsTable: dynamo.subscriptionsTable,
+      apiBaseUrl,
+      cognitoDomain: `https://techround-${stage}.auth.us-east-1.amazoncognito.com/oauth2/token`,
     });
 
     // ── Outputs (consumed by API env vars) ───────────────────────────────────

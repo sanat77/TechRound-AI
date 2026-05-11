@@ -34,3 +34,9 @@ export class BadRequestError extends AppError {
     super(400, "BAD_REQUEST", message);
   }
 }
+
+export class PaymentError extends AppError {
+  constructor(message = "Payment failed") {
+    super(402, "PAYMENT_FAILED", message);
+  }
+}

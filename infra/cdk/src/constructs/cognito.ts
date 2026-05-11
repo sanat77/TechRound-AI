@@ -14,6 +14,7 @@ export class CognitoConstruct extends cdk.NestedStack {
   public readonly userPool: cognito.UserPool;
   public readonly userPoolClient: cognito.UserPoolClient;
   public readonly agentClient: cognito.UserPoolClient;
+  public readonly lambdaClient: cognito.UserPoolClient;
 
   constructor(scope: Construct, id: string, props: CognitoConstructProps) {
     super(scope, id);
@@ -94,5 +95,17 @@ export class CognitoConstruct extends cdk.NestedStack {
       accessTokenValidity: cdk.Duration.hours(1),
     });
     this.agentClient.node.addDependency(resourceServer);
+
+    // ── Lambda App Client (client credentials grant for all Lambdas) ─────────
+    this.lambdaClient = this.userPool.addClient("LambdaClient", {
+      userPoolClientName: `techround-${stage}-lambda`,
+      generateSecret: true,
+      oAuth: {
+        flows: { clientCredentials: true },
+        scopes: [cognito.OAuthScope.custom(`techround-${stage}/internal`)],
+      },
+      accessTokenValidity: cdk.Duration.hours(1),
+    });
+    this.lambdaClient.node.addDependency(resourceServer);
   }
 }
