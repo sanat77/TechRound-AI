@@ -4,6 +4,7 @@ import VerifyPendingPage from "./pages/VerifyPendingPage.js";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.js";
 import ResetPasswordPage from "./pages/ResetPasswordPage.js";
 import SelectTierPage from "./pages/SelectTierPage.js";
+import PlanPage from "./pages/PlanPage.js";
 import SetupPage from "./pages/SetupPage.js";
 import SessionListPage from "./pages/SessionListPage.js";
 import SessionDetailPage from "./pages/SessionDetailPage.js";
@@ -57,6 +58,16 @@ export default function App() {
               <RequireAuth>
                 <RequireSubscription>
                   <SessionListPage />
+                </RequireSubscription>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/plan"
+            element={
+              <RequireAuth>
+                <RequireSubscription>
+                  <PlanPage />
                 </RequireSubscription>
               </RequireAuth>
             }

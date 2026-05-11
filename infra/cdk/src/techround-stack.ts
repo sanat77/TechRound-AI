@@ -4,6 +4,7 @@ import { CognitoConstruct } from "./constructs/cognito";
 import { DynamoConstruct } from "./constructs/dynamo";
 import { S3Construct } from "./constructs/s3";
 import { ApiRenderUser } from "./constructs/api-render-user";
+import { SubscriptionScheduler } from "./constructs/subscription-scheduler";
 
 export interface TechRoundStackProps extends cdk.StackProps {
   stage: string;
@@ -36,6 +37,12 @@ export class TechRoundStack extends cdk.Stack {
       usersTable: dynamo.usersTable,
       subscriptionsTable: dynamo.subscriptionsTable,
       sessionsBucket: s3.sessionsBucket,
+    });
+
+    // ── Subscription Scheduler (EventBridge + SQS + Lambdas) ─────────────────
+    new SubscriptionScheduler(this, "SubscriptionScheduler", {
+      stage,
+      subscriptionsTable: dynamo.subscriptionsTable,
     });
 
     // ── Outputs (consumed by API env vars) ───────────────────────────────────

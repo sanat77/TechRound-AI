@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import jwksClient from "jwks-rsa";
 import jwt from "jsonwebtoken";
 import { env } from "../lib/env.js";
+import { userRepository } from "../modules/users/user.repository.js";
 
 const issuer = `https://cognito-idp.${env.COGNITO_REGION}.amazonaws.com/${env.COGNITO_USER_POOL_ID}`;
 const client = jwksClient({
@@ -53,7 +54,8 @@ export const requestAuth: RequestHandler = async (req, _res, next) => {
       req.auth = { userId, email: "service@internal" };
     }
   } else if (payload.sub && payload.token_use === "access") {
-    req.auth = { userId: payload.sub, email: payload.email ?? "" };
+    const user = await userRepository.findByCognitoSub(payload.sub);
+    req.auth = { userId: payload.sub, email: user?.email ?? "" };
   }
 
   next();

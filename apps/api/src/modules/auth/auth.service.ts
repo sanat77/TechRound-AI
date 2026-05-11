@@ -32,6 +32,8 @@ function getCognito() {
   return _cognito;
 }
 
+const COGNITO_SUB_PLACEHOLDER = "NULL";
+
 export const authService = {
   async signup(email: string, password: string, name: string): Promise<SignupPendingResult> {
     if (!email || !password || !name)
@@ -48,7 +50,7 @@ export const authService = {
       }));
       const now = new Date().toISOString();
       await userRepository.create({
-        email, name, cognitoSub: "", verified: false, createdAt: now, updatedAt: now,
+        email, name, cognitoSub: COGNITO_SUB_PLACEHOLDER, verified: false, createdAt: now, updatedAt: now,
       });
       return { status: "VERIFICATION_PENDING", email };
     } catch (err) {

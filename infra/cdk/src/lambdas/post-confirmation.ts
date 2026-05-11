@@ -1,10 +1,11 @@
-const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-const { DynamoDBDocumentClient, PutCommand } = require("@aws-sdk/lib-dynamodb");
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
+import type { PostConfirmationTriggerEvent } from "aws-lambda";
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
-const TABLE = process.env.USERS_TABLE_NAME;
+const TABLE = process.env.USERS_TABLE_NAME!;
 
-exports.handler = async (event) => {
+export async function handler(event: PostConfirmationTriggerEvent) {
   const { email, name } = event.request.userAttributes;
   const cognitoSub = event.userName;
   const now = new Date().toISOString();
@@ -24,4 +25,4 @@ exports.handler = async (event) => {
   }));
 
   return event;
-};
+}

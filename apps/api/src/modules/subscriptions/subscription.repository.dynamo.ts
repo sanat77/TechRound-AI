@@ -5,8 +5,11 @@ import {
   PutCommand,
   DeleteCommand,
   QueryCommand,
+  ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
+import type { ScanCommandInput } from "@aws-sdk/lib-dynamodb";
 import type { Subscription } from "@techround/shared";
+import { AccountTier, BillingFrequency, SubscriptionStatus } from "@techround/shared";
 import type { SubscriptionRepository } from "./subscription.repository.js";
 import { env } from "../../lib/env.js";
 
@@ -18,16 +21,38 @@ const TABLE = env.SUBSCRIPTIONS_TABLE_NAME;
 
 function pk(userId: string) { return `Pk#${userId}`; }
 const SK_ACTIVE = "ACTIVE";
-function skCancelled(startDate: string) { return `CANCELLED#${startDate}`; }
+const SK_PENDING = "PENDING";
+function skCancelled(cancelledAt: string) { return `CANCELLED#${cancelledAt}`; }
+
+function toSubscription(item: Record<string, unknown>): Subscription {
+  return {
+    userId: item.userId as string,
+    email: item.email as string,
+    tier: item.tier as AccountTier,
+    status: item.status as SubscriptionStatus,
+    billingFrequency: item.billingFrequency as BillingFrequency,
+    startDate: item.startDate as string,
+    endDate: item.endDate as string,
+    nextBillingDate: item.nextBillingDate as string,
+    ...(item.retryCount != null && { retryCount: item.retryCount as number }),
+    ...(item.paymentMethodId != null && { paymentMethodId: item.paymentMethodId as string }),
+    ...(item.cancelledAt != null && { cancelledAt: item.cancelledAt as string }),
+  };
+}
 
 export const dynamoSubscriptionRepository: SubscriptionRepository = {
   async getActive(userId) {
     const result = await client.send(
       new GetCommand({ TableName: TABLE, Key: { pk: pk(userId), sk: SK_ACTIVE } })
     );
-    if (!result.Item) return undefined;
-    const { pk: _pk, sk: _sk, ...sub } = result.Item;
-    return sub as Subscription;
+    return result.Item ? toSubscription(result.Item) : undefined;
+  },
+
+  async getPending(userId) {
+    const result = await client.send(
+      new GetCommand({ TableName: TABLE, Key: { pk: pk(userId), sk: SK_PENDING } })
+    );
+    return result.Item ? toSubscription(result.Item) : undefined;
   },
 
   async create(subscription) {
@@ -37,24 +62,36 @@ export const dynamoSubscriptionRepository: SubscriptionRepository = {
     }));
   },
 
+  async createPending(subscription) {
+    await client.send(new PutCommand({
+      TableName: TABLE,
+      Item: { pk: pk(subscription.userId), sk: SK_PENDING, ...subscription },
+    }));
+  },
+
+  async deletePending(userId) {
+    await client.send(new DeleteCommand({
+      TableName: TABLE,
+      Key: { pk: pk(userId), sk: SK_PENDING },
+    }));
+  },
+
   async cancel(userId, startDate, cancelledAt) {
     const active = await this.getActive(userId);
     if (!active) return;
 
-    // Delete the ACTIVE item
     await client.send(new DeleteCommand({
       TableName: TABLE,
       Key: { pk: pk(userId), sk: SK_ACTIVE },
     }));
 
-    // Write cancelled record
     await client.send(new PutCommand({
       TableName: TABLE,
       Item: {
         pk: pk(userId),
-        sk: skCancelled(startDate),
+        sk: skCancelled(cancelledAt),
         ...active,
-        status: "CANCELLED",
+        status: SubscriptionStatus.Cancelled,
         cancelledAt,
       },
     }));
@@ -68,6 +105,29 @@ export const dynamoSubscriptionRepository: SubscriptionRepository = {
         ExpressionAttributeValues: { ":pk": pk(userId) },
       })
     );
-    return (result.Items ?? []).map(({ pk: _pk, sk: _sk, ...rest }) => rest as Subscription);
+    return (result.Items ?? []).map(toSubscription);
+  },
+
+  async scanByStatusAndDate(status: SubscriptionStatus, dateField, beforeOrEqual) {
+    const items: Subscription[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let exclusiveStartKey: Record<string, any> | undefined;
+
+    while (true) {
+      const params: ScanCommandInput = {
+        TableName: TABLE,
+        FilterExpression: "sk = :status AND #df <= :date",
+        ExpressionAttributeNames: { "#df": dateField },
+        ExpressionAttributeValues: { ":status": status, ":date": beforeOrEqual },
+      };
+      if (exclusiveStartKey) params.ExclusiveStartKey = exclusiveStartKey;
+
+      const result = await client.send(new ScanCommand(params));
+      items.push(...(result.Items ?? []).map(toSubscription));
+      if (!result.LastEvaluatedKey) break;
+      exclusiveStartKey = result.LastEvaluatedKey;
+    }
+
+    return items;
   },
 };

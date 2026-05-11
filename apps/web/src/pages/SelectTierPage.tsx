@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiRequestError } from "../lib/api.js";
+import { BillingFrequency } from "@techround/shared";
 
 const TIERS = [
-  { value: "FREE", label: "Free", description: "2 credits/month (up to 30 min)", price: "$0" },
-  { value: "BASIC", label: "Basic", description: "40 credits/month (up to 10 hrs)", price: "$9/mo" },
-  { value: "PREMIUM", label: "Premium", description: "Unlimited interviews", price: "$29/mo" },
+  { value: "FREE", label: "Free", description: "2 credits/month (up to 30 min)", monthly: "$0", annual: "$0" },
+  { value: "BASIC", label: "Basic", description: "40 credits/month (up to 10 hrs)", monthly: "$9/mo", annual: "$90/yr" },
+  { value: "PREMIUM", label: "Premium", description: "Unlimited interviews", monthly: "$29/mo", annual: "$290/yr" },
 ] as const;
 
 export default function SelectTierPage() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState("");
+  const [frequency, setFrequency] = useState<BillingFrequency>(BillingFrequency.Monthly);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +23,7 @@ export default function SelectTierPage() {
     setLoading(true);
     try {
       // TODO: for BASIC/PREMIUM, redirect to payment gateway before creating subscription
-      await api.subscriptions.create(selected);
+      await api.subscriptions.create(selected, frequency);
       navigate("/dashboard");
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Failed to create subscription");
@@ -33,6 +35,24 @@ export default function SelectTierPage() {
   return (
     <main style={{ maxWidth: 560, margin: "60px auto", padding: "0 16px" }}>
       <h2>Choose your plan</h2>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <button
+          type="button"
+          onClick={() => setFrequency(BillingFrequency.Monthly)}
+          style={{ fontWeight: frequency === BillingFrequency.Monthly ? 700 : 400, textDecoration: frequency === BillingFrequency.Monthly ? "underline" : "none" }}
+        >
+          Monthly
+        </button>
+        <button
+          type="button"
+          onClick={() => setFrequency(BillingFrequency.Annual)}
+          style={{ fontWeight: frequency === BillingFrequency.Annual ? 700 : 400, textDecoration: frequency === BillingFrequency.Annual ? "underline" : "none" }}
+        >
+          Annual
+        </button>
+      </div>
+
       <form onSubmit={handleSelect} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {TIERS.map((t) => (
           <label
@@ -59,7 +79,7 @@ export default function SelectTierPage() {
               <strong>{t.label}</strong>
               <span style={{ color: "#666", marginLeft: 8, fontSize: 13 }}>{t.description}</span>
             </div>
-            <span style={{ fontWeight: 600 }}>{t.price}</span>
+            <span style={{ fontWeight: 600 }}>{frequency === BillingFrequency.Monthly ? t.monthly : t.annual}</span>
           </label>
         ))}
 

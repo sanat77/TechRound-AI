@@ -1,13 +1,22 @@
-import type { AccountTier } from "./tier.js";
+import type { AccountTier, BillingFrequency } from "./tier.js";
 
-export type SubscriptionStatus = "ACTIVE" | "CANCELLED";
+export enum SubscriptionStatus {
+  Active = "ACTIVE",
+  Pending = "PENDING",
+  Cancelled = "CANCELLED",
+  PastDue = "PAST_DUE",
+}
 
 export interface Subscription {
   userId: string;
   email: string;
   tier: AccountTier;
   status: SubscriptionStatus;
-  startDate: string; // ISO 8601 timestamp
-  endDate: string; // ISO 8601 timestamp
+  billingFrequency: BillingFrequency;
+  startDate: string;
+  endDate: string;
+  nextBillingDate: string;
+  retryCount?: number;
+  paymentMethodId?: string;
   cancelledAt?: string;
 }

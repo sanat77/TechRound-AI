@@ -25,7 +25,7 @@ export class CognitoConstruct extends cdk.NestedStack {
       functionName: `techround-${stage}-post-confirmation`,
       runtime: lambda.Runtime.NODEJS_20_X,
       handler: "post-confirmation.handler",
-      code: lambda.Code.fromAsset(path.join(__dirname, "../lambdas")),
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../dist/lambdas")),
       environment: {
         USERS_TABLE_NAME: usersTable.tableName,
       },

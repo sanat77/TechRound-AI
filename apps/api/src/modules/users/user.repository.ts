@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { env } from "../../lib/env.js";
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: env.AWS_REGION }));
@@ -25,6 +25,20 @@ export const userRepository = {
     if (!result.Item) return undefined;
     const { pk: _pk, sk: _sk, ...user } = result.Item;
     return user as UserRecord;
+  },
+
+  async findByCognitoSub(cognitoSub: string): Promise<UserRecord | undefined> {
+    if (!cognitoSub) return undefined;
+    const result = await client.send(new QueryCommand({
+      TableName: TABLE,
+      IndexName: "cognitoSub-index",
+      KeyConditionExpression: "cognitoSub = :sub",
+      ExpressionAttributeValues: { ":sub": cognitoSub },
+      Limit: 1,
+    }));
+    const item = result.Items?.[0];
+    if (!item) return undefined;
+    return { email: item.email, name: item.name, cognitoSub: item.cognitoSub, verified: item.verified, createdAt: item.createdAt, updatedAt: item.updatedAt } as UserRecord;
   },
 
   async create(user: UserRecord): Promise<void> {

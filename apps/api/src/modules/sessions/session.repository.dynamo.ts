@@ -6,7 +6,7 @@ import {
   QueryCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import type { Session, SessionStatus } from "@techround/shared";
+import type { Session } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
 import { env } from "../../lib/env.js";
 

@@ -4,15 +4,20 @@ import { requireSessionOwnership } from "../middleware/requireSessionOwnership.j
 import { sessionService } from "../lib/services.js";
 import { sendSuccess } from "../lib/http.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
+import { AppError } from "../lib/errors.js";
 import type { Difficulty, SessionStatus } from "@techround/shared";
 
 const router = Router();
 
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
   const body = req.body as Record<string, string | number | undefined>;
+  const difficulty = body["difficulty"] as string | undefined;
+  if (!difficulty || !["EASY", "MEDIUM", "HARD"].includes(difficulty)) {
+    throw new AppError(400, "BAD_REQUEST", "Invalid difficulty");
+  }
   const session = await sessionService.create(
     req.auth!.userId,
-    body["difficulty"] as Difficulty,
+    difficulty as Difficulty,
     Number(body["timeLimit"]),
     Number(body["credits"]),
   );
@@ -20,8 +25,11 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
 }));
 
 router.get("/", requireAuth, asyncHandler(async (req, res) => {
-  const statusFilter = req.query["status"] as SessionStatus | undefined;
-  const sessions = await sessionService.list(req.auth!.userId, statusFilter);
+  const status = req.query["status"] as string | undefined;
+  if (status && !["PENDING", "ACTIVE", "ENDED"].includes(status)) {
+    throw new AppError(400, "BAD_REQUEST", "Invalid status");
+  }
+  const sessions = await sessionService.list(req.auth!.userId, status as SessionStatus | undefined);
   sendSuccess(res, sessions);
 }));
 

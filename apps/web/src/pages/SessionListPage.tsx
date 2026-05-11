@@ -28,6 +28,9 @@ export default function SessionListPage() {
         <h2>Your practice sessions</h2>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => navigate("/setup")}>+ New session</button>
+          <button onClick={() => navigate("/plan")} style={{ background: "none", border: "1px solid #0070f3", cursor: "pointer", color: "#0070f3" }}>
+            Manage Plan
+          </button>
           <button onClick={handleLogout} style={{ background: "none", border: "1px solid #ccc", cursor: "pointer" }}>
             Sign out
           </button>

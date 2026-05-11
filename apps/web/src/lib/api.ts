@@ -139,10 +139,34 @@ export const api = {
   subscriptions: {
     getActive: () =>
       apiFetch<Subscription>("/api/v1/subscriptions/active"),
-    create: (tier: string) =>
+    getPending: () =>
+      apiFetch<Subscription | null>("/api/v1/subscriptions/pending"),
+    cancelPending: () =>
+      apiFetch<null>("/api/v1/subscriptions/pending", { method: "DELETE" }),
+    create: (tier: string, billingFrequency: string) =>
       apiFetch<Subscription>("/api/v1/subscriptions", {
         method: "POST",
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({ tier, billingFrequency }),
       }),
+    changeTier: (tier: string) =>
+      apiFetch<{ action: string; amountDueCents: number; creditCents: number; effectiveDate: string; subscription: Subscription }>(
+        "/api/v1/subscriptions/change-tier",
+        { method: "POST", body: JSON.stringify({ tier }) },
+      ),
+    changeFrequency: (billingFrequency: string) =>
+      apiFetch<{ action: string; amountDueCents: number; creditCents: number; effectiveDate: string; subscription: Subscription }>(
+        "/api/v1/subscriptions/change-frequency",
+        { method: "POST", body: JSON.stringify({ billingFrequency }) },
+      ),
+    previewTierChange: (tier: string) =>
+      apiFetch<{ amountDueCents: number; creditCents: number }>(
+        "/api/v1/subscriptions/preview-tier-change",
+        { method: "POST", body: JSON.stringify({ tier }) },
+      ),
+    previewFrequencyChange: (billingFrequency: string) =>
+      apiFetch<{ amountDueCents: number; creditCents: number }>(
+        "/api/v1/subscriptions/preview-frequency-change",
+        { method: "POST", body: JSON.stringify({ billingFrequency }) },
+      ),
   },
 };
