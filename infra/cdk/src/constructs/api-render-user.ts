@@ -61,6 +61,7 @@ export class ApiRenderUser extends Construct {
       this.user,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
+      "dynamodb:Query",
     );
     subscriptionsTable.grant(
       this.user,
