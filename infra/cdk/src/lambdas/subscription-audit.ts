@@ -19,15 +19,23 @@ function deriveAction(eventName: string, oldImage: DDBImage, newImage: DDBImage)
 
   switch (eventName) {
     case "INSERT": {
+      const sk = extractString(newImage, "sk");
       const status = extractString(newImage, "status");
-      return status === "PENDING" ? `DOWNGRADE_SCHEDULED_TO_${tier}` : `CREATED_${tier}`;
+
+      if (sk.startsWith("CANCELLED")) {
+        const cancelledAt = extractString(newImage, "cancelledAt");
+        const endDate = extractString(newImage, "endDate");
+        return cancelledAt > endDate ? `EXPIRED_${tier}` : `ARCHIVED_${tier}`;
+      }
+      if (status === "PENDING") return `DOWNGRADE_SCHEDULED_TO_${tier}`;
+      if (tier === "FREE") return `SIGNUP_FREE`;
+      return `UPGRADE_ACTIVATED_${tier}`;
     }
 
     case "REMOVE": {
       const sk = extractString(oldImage, "sk");
-      if (sk === "PENDING") return `PENDING_CANCELLED_${tier}`;
-      if (sk === "ACTIVE") return `CANCELLED_${tier}`;
-      return `REMOVED_${tier}`;
+      if (sk === "PENDING") return `DOWNGRADE_CANCELLED_${tier}`;
+      return `ACTIVE_DELETED_${tier}`;
     }
 
     case "MODIFY": {
