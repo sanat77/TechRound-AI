@@ -1,0 +1,66 @@
+import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { AppLayout } from "../components/layout/index.js";
+import { api } from "../lib/api.js";
+
+interface Session {
+  id: string;
+  difficulty: string;
+  timeLimit: number;
+  problemId: string;
+  status: string;
+  createdAt: string;
+}
+
+export default function DashboardPage() {
+  const navigate = useNavigate();
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.sessions.list()
+      .then((data) => setSessions(data as Session[]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function handleNewInterview() {
+    navigate("/setup");
+  }
+
+  return (
+    <AppLayout>
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-2xl font-semibold">Your Interviews</h1>
+        <button onClick={handleNewInterview} className="px-5 py-2.5 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium">
+          Start New Interview
+        </button>
+      </div>
+
+      {loading && <p className="text-gray-400">Loading…</p>}
+
+      {!loading && sessions.length === 0 && (
+        <p className="text-gray-400">
+          No sessions yet.{" "}
+          <button onClick={handleNewInterview} className="text-accent hover:underline">Start one now →</button>
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {sessions.map((s) => (
+          <div
+            key={s.id}
+            onClick={() => navigate(s.status === "ACTIVE" ? `/sessions/${s.id}/room` : `/sessions/${s.id}`)}
+            className="bg-card border border-border rounded-lg px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:border-accent/50 transition-colors"
+          >
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+              <span className="text-[13px] text-muted whitespace-nowrap">{new Date(s.createdAt).toLocaleDateString()}</span>
+              <span className="text-sm font-medium truncate">{s.problemId}</span>
+              <span className="text-[13px] text-gray-500 whitespace-nowrap">{s.timeLimit} min</span>
+            </div>
+            <span className="text-xs text-gray-400 capitalize">{s.status}</span>
+          </div>
+        ))}
+      </div>
+    </AppLayout>
+  );
+}

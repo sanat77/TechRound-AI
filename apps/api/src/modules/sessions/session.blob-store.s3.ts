@@ -21,8 +21,8 @@ export const s3SessionBlobStore: SessionBlobStore = {
         Key: key,
       }));
       return (await res.Body?.transformToString()) ?? null;
-    } catch (err: any) {
-      if (err.name === "NoSuchKey") return null;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "NoSuchKey") return null;
       throw err;
     }
   },

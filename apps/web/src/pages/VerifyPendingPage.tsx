@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { AuthLayout } from "../components/layout/index.js";
 import { api, ApiRequestError } from "../lib/api.js";
 
 export default function VerifyPendingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const email = params.get("email") ?? "";
-
   const [resent, setResent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Poll verification status every 3 seconds
   useEffect(() => {
     if (!email) return;
     const interval = setInterval(async () => {
@@ -20,9 +19,7 @@ export default function VerifyPendingPage() {
           clearInterval(interval);
           navigate(`/login?verified=1&email=${encodeURIComponent(email)}`);
         }
-      } catch {
-        // Silently retry
-      }
+      } catch { /* retry silently */ }
     }, 3000);
     return () => clearInterval(interval);
   }, [email, navigate]);
@@ -39,26 +36,24 @@ export default function VerifyPendingPage() {
   }
 
   return (
-    <main style={{ maxWidth: 420, margin: "80px auto", padding: "0 16px", textAlign: "center" }}>
-      <h2>Check your email</h2>
-      <p style={{ color: "#444", lineHeight: 1.6 }}>
-        We sent a verification link to <strong>{email}</strong>.<br />
-        Click the link in the email to activate your account.
-      </p>
-      <p style={{ color: "#888", fontSize: 13 }}>
-        This page will automatically redirect once your email is verified.
-      </p>
-
-      {resent && <p style={{ color: "green" }}>Verification email resent.</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 24 }}>
-        <button onClick={handleResend}>Resend verification email</button>
-        <button onClick={() => navigate("/login")}
-          style={{ background: "none", border: "none", cursor: "pointer", color: "#0070f3" }}>
-          ← Back to sign in
-        </button>
+    <AuthLayout>
+      <div className="text-center">
+        <svg className="mx-auto mb-6" width="48" height="48" fill="none" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="2" stroke="#3b82f6" strokeWidth="1.5"/>
+          <path d="M2 7l10 6 10-6" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <h1 className="text-2xl font-semibold mb-2">Check your email</h1>
+        <p className="text-sm text-gray-400 mb-6 leading-relaxed">
+          We sent a verification link to <span className="text-white font-medium">{email}</span>
+        </p>
+        <p className="text-[13px] text-muted mb-6 leading-relaxed">
+          Click the link in the email to verify your account. This page will redirect automatically once verified.
+        </p>
+        {resent && <p className="text-sm text-success mb-4">Verification email resent.</p>}
+        {error && <p className="text-sm text-danger mb-4">{error}</p>}
+        <button onClick={handleResend} className="text-[13px] text-accent hover:underline">Resend verification link</button>
+        <Link to="/login" className="block text-sm text-muted mt-4 hover:text-white">← Back to sign in</Link>
       </div>
-    </main>
+    </AuthLayout>
   );
 }

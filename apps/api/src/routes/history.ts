@@ -2,7 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireSessionOwnership } from "../middleware/requireSessionOwnership.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
-import { sendSuccess } from "../lib/http.js";
+import { sendSuccess, sendError } from "../lib/http.js";
 import { sessionService } from "../lib/services.js";
 
 const router = Router({ mergeParams: true });
@@ -15,7 +15,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { messages } = req.body as { messages: unknown[] };
     if (!Array.isArray(messages)) {
-      res.status(400).json({ error: "messages array required" });
+      sendError(res, 400, "BAD_REQUEST", "messages array required");
       return;
     }
     const session = req.session!;

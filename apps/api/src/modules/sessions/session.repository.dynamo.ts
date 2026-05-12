@@ -5,6 +5,7 @@ import {
   GetCommand,
   QueryCommand,
   UpdateCommand,
+  DeleteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { Session } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
@@ -68,5 +69,19 @@ export const dynamoSessionRepository: SessionRepository = {
     );
     const { pk: _pk, sk: _sk, ...session } = result.Attributes!;
     return session as Session;
+  },
+
+  async deleteByUserId(userId: string): Promise<void> {
+    const result = await client.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": pk(userId) },
+        ProjectionExpression: "pk, sk",
+      })
+    );
+    for (const item of result.Items ?? []) {
+      await client.send(new DeleteCommand({ TableName: TABLE, Key: { pk: item.pk, sk: item.sk } }));
+    }
   },
 };

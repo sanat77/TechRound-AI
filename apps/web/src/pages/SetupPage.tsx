@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AppLayout } from "../components/layout/index.js";
+import { Dropdown } from "../components/ui/Dropdown.js";
 import { api, ApiRequestError } from "../lib/api.js";
 
 const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
@@ -11,15 +13,14 @@ const TIME_LIMITS = [
   { minutes: 60, credits: 4, label: "60 min (4 credits)" },
 ] as const;
 
-// TODO: fetch user's tier from API and filter TIME_LIMITS by maxSessionCredits
-// For now, all options are shown; the API will reject if over quota.
-
 export default function SetupPage() {
   const navigate = useNavigate();
   const [difficulty, setDifficulty] = useState("");
   const [selectedIndex, setSelectedIndex] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const canSubmit = difficulty !== "" && selectedIndex !== "";
 
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
@@ -37,39 +38,39 @@ export default function SetupPage() {
   }
 
   return (
-    <main style={{ maxWidth: 480, margin: "60px auto", padding: "0 16px" }}>
-      <h2>Start a practice session</h2>
-      <form onSubmit={handleStart} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <label>
-          Difficulty
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} required>
-            <option value="">Select difficulty…</option>
-            {DIFFICULTIES.map((d) => (
-              <option key={d} value={d}>{d.charAt(0) + d.slice(1).toLowerCase()}</option>
-            ))}
-          </select>
-        </label>
+    <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+      <div className="max-w-md mx-auto">
+        <h1 className="text-2xl font-semibold mb-2">Start a Practice Session</h1>
+        <p className="text-sm text-muted mb-8">Configure your mock interview settings below.</p>
 
-        <label>
-          Duration
-          <select value={selectedIndex} onChange={(e) => setSelectedIndex(e.target.value)} required>
-            <option value="">Select duration…</option>
-            {TIME_LIMITS.map((t, i) => (
-              <option key={t.minutes} value={i}>{t.label}</option>
-            ))}
-          </select>
-        </label>
+        <form onSubmit={handleStart} className="space-y-6">
+          <Dropdown
+            label="Difficulty"
+            placeholder="Select difficulty…"
+            value={difficulty}
+            options={DIFFICULTIES.map((d) => ({ value: d, label: d.charAt(0) + d.slice(1).toLowerCase() }))}
+            onChange={setDifficulty}
+          />
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
+          <Dropdown
+            label="Duration"
+            placeholder="Select duration…"
+            value={selectedIndex}
+            options={TIME_LIMITS.map((t, i) => ({ value: String(i), label: t.label }))}
+            onChange={setSelectedIndex}
+          />
 
-        <button type="submit" disabled={loading || !difficulty || selectedIndex === ""}>
-          {loading ? "Starting…" : "Start session"}
-        </button>
-        <button type="button" onClick={() => navigate("/dashboard")}
-          style={{ background: "none", border: "none", cursor: "pointer", color: "#0070f3" }}>
-          ← Back to dashboard
-        </button>
-      </form>
-    </main>
+          {error && <p className="text-sm text-danger">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={!canSubmit || loading}
+            className="w-full p-3 bg-accent hover:bg-accent-hover text-white rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {loading ? "Starting…" : "Start Session"}
+          </button>
+        </form>
+      </div>
+    </AppLayout>
   );
 }

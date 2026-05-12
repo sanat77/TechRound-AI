@@ -1,4 +1,4 @@
-import { AccountTier, BillingFrequency, SubscriptionStatus, TIER_CONFIGS, TIER_PRICES, TIER_RANK } from "@techround/shared";
+import { AccountTier, BillingFrequency, SubscriptionStatus, TIER_CONFIGS, TIER_PRICES } from "@techround/shared";
 import type { Subscription } from "@techround/shared";
 import type { SubscriptionRepository } from "./subscription.repository.js";
 import type { SessionRepository } from "../sessions/session.repository.js";
@@ -35,11 +35,6 @@ function daysBetween(a: string, b: string): number {
 }
 
 const FREE_DATES = { endDate: "9999-12-31", nextBillingDate: "9999-12-31" };
-
-interface UpgradePreview {
-  amountDueCents: number;
-  creditCents: number;
-}
 
 function computeProration(current: Subscription, today: string): number {
   const totalDays = daysBetween(current.startDate, current.endDate) + 1;
@@ -82,6 +77,21 @@ export function createSubscriptionService(
     }
   }
 
+  function computeChange(current: Subscription, newTier: AccountTier, newFrequency: BillingFrequency) {
+    const oldPrice = TIER_PRICES[current.tier][current.billingFrequency];
+    const newPrice = TIER_PRICES[newTier][newFrequency];
+    const immediate = newPrice > oldPrice;
+    const today = new Date().toISOString().split("T")[0]!;
+
+    if (immediate) {
+      const creditCents = computeProration(current, today);
+      const amountDueCents = Math.max(0, newPrice - creditCents);
+      return { immediate: true as const, amountDueCents, creditCents, newPriceCents: newPrice, effectiveDate: today };
+    }
+
+    return { immediate: false as const, amountDueCents: 0, creditCents: 0, newPriceCents: newPrice, effectiveDate: current.endDate };
+  }
+
   return {
     async getActive(userId: string) {
       return subRepo.getActive(userId);
@@ -95,31 +105,58 @@ export function createSubscriptionService(
       await subRepo.deletePending(userId);
     },
 
-    async previewTierChange(userId: string, newTier: AccountTier): Promise<UpgradePreview> {
+    async previewChange(userId: string, newTier: AccountTier, newFrequency: BillingFrequency) {
       const current = await subRepo.getActive(userId);
       if (!current) throw new BadRequestError("No active subscription");
-      if (TIER_RANK[newTier] <= TIER_RANK[current.tier]) {
-        throw new BadRequestError("Preview is only available for upgrades");
+      if (current.tier === newTier && current.billingFrequency === newFrequency) {
+        throw new BadRequestError("Already on this plan");
       }
-
-      const today = new Date().toISOString().split("T")[0]!;
-      const creditCents = computeProration(current, today);
-      const newPrice = TIER_PRICES[newTier][current.billingFrequency];
-      return { amountDueCents: Math.max(0, newPrice - creditCents), creditCents };
+      return computeChange(current, newTier, newFrequency);
     },
 
-    async previewFrequencyChange(userId: string, newFrequency: BillingFrequency): Promise<UpgradePreview> {
+    async changePlan(userId: string, email: string, newTier: AccountTier, newFrequency: BillingFrequency) {
       const current = await subRepo.getActive(userId);
       if (!current) throw new BadRequestError("No active subscription");
-      if (current.tier === AccountTier.Free) throw new BadRequestError("Free tier has no billing frequency");
+      if (current.tier === newTier && current.billingFrequency === newFrequency) {
+        throw new BadRequestError("Already on this plan");
+      }
 
-      const newPrice = TIER_PRICES[current.tier][newFrequency];
-      const oldPrice = TIER_PRICES[current.tier][current.billingFrequency];
-      if (newPrice <= oldPrice) throw new BadRequestError("Preview is only available for price increases");
+      const change = computeChange(current, newTier, newFrequency);
+      const now = new Date().toISOString();
 
-      const today = new Date().toISOString().split("T")[0]!;
-      const creditCents = computeProration(current, today);
-      return { amountDueCents: Math.max(0, newPrice - creditCents), creditCents };
+      if (change.immediate) {
+        await resolveAndCharge(userId, change.amountDueCents);
+        await subRepo.deletePending(userId);
+        await subRepo.cancel(userId, current.startDate, now);
+
+        const dates = computeDates(new Date(), newFrequency);
+        const newSub: Subscription = {
+          userId, email, tier: newTier,
+          status: SubscriptionStatus.Active,
+          billingFrequency: newFrequency,
+          ...dates,
+        };
+        await subRepo.create(newSub);
+
+        return { ...change, action: "immediate" as const, subscription: newSub };
+      }
+
+      // Deferred downgrade
+      const pendingStart = new Date(current.endDate);
+      pendingStart.setDate(pendingStart.getDate() + 1);
+      const dates = newTier === AccountTier.Free
+        ? { startDate: pendingStart.toISOString().split("T")[0]!, ...FREE_DATES }
+        : computeDates(pendingStart, newFrequency);
+
+      const pendingSub: Subscription = {
+        userId, email, tier: newTier,
+        status: SubscriptionStatus.Pending,
+        billingFrequency: newFrequency,
+        ...dates,
+      };
+      await subRepo.createPending(pendingSub);
+
+      return { ...change, action: "deferred" as const, subscription: pendingSub };
     },
 
     async createSubscription(userId: string, email: string, tier: AccountTier, frequency: BillingFrequency, paymentMethodId?: string) {
@@ -146,106 +183,6 @@ export function createSubscriptionService(
         ...dates,
       };
       await subRepo.create(sub);
-    },
-
-    async changeTier(userId: string, email: string, newTier: AccountTier) {
-      const current = await subRepo.getActive(userId);
-      if (!current) throw new BadRequestError("No active subscription");
-      if (current.tier === newTier) throw new BadRequestError("Already on this tier");
-
-      const isUpgrade = TIER_RANK[newTier] > TIER_RANK[current.tier];
-      const today = new Date().toISOString().split("T")[0]!;
-      const now = new Date().toISOString();
-
-      if (isUpgrade) {
-        const creditCents = computeProration(current, today);
-        const frequency = current.billingFrequency;
-        const newPrice = TIER_PRICES[newTier][frequency];
-        const amountDueCents = Math.max(0, newPrice - creditCents);
-
-        await resolveAndCharge(userId, amountDueCents);
-
-        await subRepo.deletePending(userId);
-        await subRepo.cancel(userId, current.startDate, now);
-
-        const dates = computeDates(new Date(), frequency);
-        const newSub: Subscription = {
-          userId, email, tier: newTier,
-          status: SubscriptionStatus.Active,
-          billingFrequency: frequency,
-          ...dates,
-        };
-        await subRepo.create(newSub);
-
-        return { action: "upgraded" as const, amountDueCents, creditCents, effectiveDate: today, subscription: newSub };
-      }
-
-      // Downgrade — schedule for end of current period
-      const pendingStart = new Date(current.endDate);
-      pendingStart.setDate(pendingStart.getDate() + 1);
-      const frequency = current.billingFrequency;
-      const dates = newTier === AccountTier.Free
-        ? { startDate: pendingStart.toISOString().split("T")[0]!, ...FREE_DATES }
-        : computeDates(pendingStart, frequency);
-
-      const pendingSub: Subscription = {
-        userId, email, tier: newTier,
-        status: SubscriptionStatus.Pending,
-        billingFrequency: frequency,
-        ...dates,
-      };
-      await subRepo.createPending(pendingSub);
-
-      return { action: "downgrade_scheduled" as const, amountDueCents: 0, creditCents: 0, effectiveDate: dates.startDate, subscription: pendingSub };
-    },
-
-    async changeFrequency(userId: string, email: string, newFrequency: BillingFrequency) {
-      const current = await subRepo.getActive(userId);
-      if (!current) throw new BadRequestError("No active subscription");
-      if (current.billingFrequency === newFrequency) throw new BadRequestError("Already on this frequency");
-      if (current.tier === AccountTier.Free) throw new BadRequestError("Free tier has no billing frequency");
-
-      const today = new Date().toISOString().split("T")[0]!;
-      const now = new Date().toISOString();
-      const newPrice = TIER_PRICES[current.tier][newFrequency];
-      const oldPrice = TIER_PRICES[current.tier][current.billingFrequency];
-
-      // Monthly → Annual: immediate (user pays more upfront for discount)
-      if (newPrice > oldPrice) {
-        const creditCents = computeProration(current, today);
-        const amountDueCents = Math.max(0, newPrice - creditCents);
-
-        await resolveAndCharge(userId, amountDueCents);
-
-        await subRepo.deletePending(userId);
-        await subRepo.cancel(userId, current.startDate, now);
-
-        const dates = computeDates(new Date(), newFrequency);
-        const newSub: Subscription = {
-          userId, email, tier: current.tier,
-          status: SubscriptionStatus.Active,
-          billingFrequency: newFrequency,
-          ...dates,
-        };
-        await subRepo.create(newSub);
-
-        return { action: "frequency_changed" as const, amountDueCents, creditCents, effectiveDate: today, subscription: newSub };
-      }
-
-      // Annual → Monthly: deferred to end of current period
-      const pendingStart = new Date(current.endDate);
-      pendingStart.setDate(pendingStart.getDate() + 1);
-      const dates = computeDates(pendingStart, newFrequency);
-
-      const pendingSub: Subscription = {
-        userId, email, tier: current.tier,
-        status: SubscriptionStatus.Pending,
-        billingFrequency: newFrequency,
-        ...dates,
-      };
-      await subRepo.createPending(pendingSub);
-
-      return { action: "frequency_change_scheduled" as const, amountDueCents: 0, creditCents: 0, effectiveDate: dates.startDate, subscription: pendingSub };
     },
 
     async checkQuota(userId: string, credits: number): Promise<AccountTier> {

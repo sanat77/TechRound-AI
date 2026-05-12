@@ -19,13 +19,14 @@ router.get("/", requireAuth, asyncHandler(async (req, res) => {
     last4: m.card?.last4,
     expMonth: m.card?.exp_month,
     expYear: m.card?.exp_year,
+    nickname: m.metadata?.nickname || null,
     isDefault: m.id === user.defaultPaymentMethodId,
   }));
   sendSuccess(res, result);
 }));
 
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
-  const { paymentMethodId } = req.body as { paymentMethodId?: string };
+  const { paymentMethodId, nickname } = req.body as { paymentMethodId?: string; nickname?: string };
   if (!paymentMethodId) throw new AppError(400, "BAD_REQUEST", "paymentMethodId is required");
 
   const user = await userRepository.findByCognitoSub(req.auth!.userId);
@@ -37,7 +38,7 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
     await userRepository.setStripeCustomerId(user.email, customerId);
   }
 
-  await stripeService.attachPaymentMethod(customerId, paymentMethodId);
+  await stripeService.attachPaymentMethod(customerId, paymentMethodId, nickname);
 
   if (!user.defaultPaymentMethodId) {
     await userRepository.setDefaultPaymentMethod(user.email, paymentMethodId);

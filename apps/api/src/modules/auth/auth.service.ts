@@ -7,6 +7,8 @@ import {
   GlobalSignOutCommand,
   ForgotPasswordCommand,
   ConfirmForgotPasswordCommand,
+  ChangePasswordCommand,
+  AdminDeleteUserCommand,
   NotAuthorizedException,
   UsernameExistsException,
   CodeMismatchException,
@@ -98,11 +100,12 @@ export const authService = {
         throw new UnauthorizedError("Authentication failed");
       const payload = jwt.decode(result.AccessToken) as { sub: string } | null;
       const userId = payload?.sub ?? email;
+      const dbUser = await userRepository.findByEmail(email);
 
       return {
         accessToken: result.AccessToken,
         refreshToken: result.RefreshToken,
-        user: { id: userId, email, name: email },
+        user: { id: userId, email, name: dbUser?.name ?? email },
       };
     } catch (err) {
       if (err instanceof NotAuthorizedException) throw new UnauthorizedError("Invalid credentials");
@@ -172,5 +175,30 @@ export const authService = {
         throw new BadRequestError("Password must be at least 8 characters and include a number");
       throw err;
     }
+  },
+
+  async changePassword(accessToken: string, previousPassword: string, proposedPassword: string): Promise<void> {
+    if (!previousPassword || !proposedPassword)
+      throw new BadRequestError("currentPassword and newPassword are required");
+    try {
+      await getCognito().send(new ChangePasswordCommand({
+        AccessToken: accessToken,
+        PreviousPassword: previousPassword,
+        ProposedPassword: proposedPassword,
+      }));
+    } catch (err) {
+      if (err instanceof NotAuthorizedException)
+        throw new UnauthorizedError("Current password is incorrect");
+      if (err instanceof InvalidPasswordException)
+        throw new BadRequestError("New password does not meet requirements");
+      throw err;
+    }
+  },
+
+  async deleteCognitoUser(email: string): Promise<void> {
+    await getCognito().send(new AdminDeleteUserCommand({
+      UserPoolId: env.COGNITO_USER_POOL_ID,
+      Username: email,
+    }));
   },
 };

@@ -1,79 +1,115 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { AppLayout } from "../components/layout/index.js";
 import { api, ApiRequestError } from "../lib/api.js";
-import type { Session } from "@techround/shared";
+
+interface SessionDetail {
+  id: string;
+  problemId: string;
+  difficulty: string;
+  timeLimit: number;
+  status: string;
+  phase: string;
+  createdAt: string;
+  startedAt?: string;
+  endedAt?: string;
+}
 
 export default function SessionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<SessionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    api.sessions.get(id).then(setSession).catch(() => setError("Session not found"));
+    api.sessions.get(id)
+      .then((data) => setSession(data as SessionDetail))
+      .catch(() => setError("Session not found"));
   }, [id]);
 
   async function handleEnd() {
     if (!id) return;
     setLoading(true);
-    try { setSession(await api.sessions.end(id)); }
-    catch (err) { setError(err instanceof ApiRequestError ? err.message : "Failed to end"); }
-    finally { setLoading(false); }
+    try {
+      const updated = await api.sessions.end(id);
+      setSession(updated as SessionDetail);
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Failed to end session");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  if (error) return (
-    <main style={{ padding: 32 }}>
-      <p style={{ color: "red" }}>{error}</p>
-      <button onClick={() => navigate("/dashboard")}>← Back</button>
-    </main>
-  );
-  if (!session) return <p>Loading…</p>;
+  if (error) {
+    return (
+      <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+        <p className="text-danger">{error}</p>
+      </AppLayout>
+    );
+  }
+
+  if (!session) {
+    return (
+      <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+        <p className="text-gray-400">Loading…</p>
+      </AppLayout>
+    );
+  }
+
+  const rows: [string, string][] = [
+    ["Problem", session.problemId],
+    ["Difficulty", session.difficulty],
+    ["Time Limit", `${session.timeLimit} min`],
+    ["Status", session.status],
+    ["Phase", session.phase],
+    ["Created", new Date(session.createdAt).toLocaleString()],
+    ...(session.startedAt ? [["Started", new Date(session.startedAt).toLocaleString()] as [string, string]] : []),
+    ...(session.endedAt ? [["Ended", new Date(session.endedAt).toLocaleString()] as [string, string]] : []),
+  ];
 
   return (
-    <main style={{ maxWidth: 640, margin: "60px auto", padding: "0 16px" }}>
-      <button onClick={() => navigate("/dashboard")}
-        style={{ background: "none", border: "none", cursor: "pointer", color: "#0070f3", marginBottom: 16 }}>
-        ← Dashboard
-      </button>
+    <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+      <div className="max-w-xl mx-auto">
+        <h1 className="text-2xl font-semibold mb-6">Session Details</h1>
 
-      <h2>Practice Session</h2>
+        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+          <table className="w-full text-sm">
+            <tbody>
+              {rows.map(([label, value]) => (
+                <tr key={label} className="border-b border-border last:border-0">
+                  <td className="py-2.5 pr-4 text-muted w-28">{label}</td>
+                  <td className="py-2.5 text-white capitalize">{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 24 }}>
-        <tbody>
-          {([
-            ["Problem", session.problemId],
-            ["Difficulty", session.difficulty],
-            ["Time Limit", `${session.timeLimit} min`],
-            ["Status", session.status],
-            ["Phase", session.phase],
-            ["Created", new Date(session.createdAt).toLocaleString()],
-            ...(session.startedAt ? [["Started", new Date(session.startedAt).toLocaleString()]] : []),
-            ...(session.endedAt   ? [["Ended",   new Date(session.endedAt).toLocaleString()]]   : []),
-          ] as [string, string][]).map(([label, value]) => (
-            <tr key={label}>
-              <td style={{ padding: "6px 12px 6px 0", color: "#666", width: 100 }}>{label}</td>
-              <td style={{ padding: "6px 0" }}>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div style={{ display: "flex", gap: 8 }}>
-        {session.status === "ACTIVE" && (
-          <>
-            <button onClick={() => navigate(`/sessions/${id}/room`)}>Join voice room</button>
-            <button onClick={handleEnd} disabled={loading}
-              style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 4, cursor: "pointer" }}>
-              {loading ? "Ending…" : "End session"}
-            </button>
-          </>
-        )}
-        {session.status === "ENDED" && (
-          <button disabled style={{ opacity: 0.4 }}>View debrief report (coming soon)</button>
-        )}
+        <div className="flex gap-3">
+          {session.status === "ACTIVE" && (
+            <>
+              <button
+                onClick={() => navigate(`/sessions/${id}/room`)}
+                className="px-5 py-2.5 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium"
+              >
+                Join Voice Room
+              </button>
+              <button
+                onClick={handleEnd}
+                disabled={loading}
+                className="px-5 py-2.5 bg-danger/20 hover:bg-danger/30 text-danger rounded-md text-sm font-medium disabled:opacity-40"
+              >
+                {loading ? "Ending…" : "End Session"}
+              </button>
+            </>
+          )}
+          {session.status === "ENDED" && (
+            <p className="text-sm text-muted">Debrief report coming soon.</p>
+          )}
+        </div>
       </div>
-    </main>
+    </AppLayout>
   );
 }

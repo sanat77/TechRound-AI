@@ -106,6 +106,11 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ refreshToken }),
       }),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      apiFetch<{ message: string }>("/api/v1/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword, newPassword }),
+      }),
   },
 
   sessions: {
@@ -148,36 +153,26 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ tier, billingFrequency, paymentMethodId }),
       }),
-    changeTier: (tier: string) =>
+    previewChange: (tier: string, billingFrequency: string) =>
+      apiFetch<{ immediate: boolean; amountDueCents: number; creditCents: number; newPriceCents: number; effectiveDate: string }>(
+        "/api/v1/subscriptions/preview-change",
+        { method: "POST", body: JSON.stringify({ tier, billingFrequency }) },
+      ),
+    changePlan: (tier: string, billingFrequency: string) =>
       apiFetch<{ action: string; amountDueCents: number; creditCents: number; effectiveDate: string; subscription: Subscription }>(
-        "/api/v1/subscriptions/change-tier",
-        { method: "POST", body: JSON.stringify({ tier }) },
-      ),
-    changeFrequency: (billingFrequency: string) =>
-      apiFetch<{ action: string; amountDueCents: number; creditCents: number; effectiveDate: string; subscription: Subscription }>(
-        "/api/v1/subscriptions/change-frequency",
-        { method: "POST", body: JSON.stringify({ billingFrequency }) },
-      ),
-    previewTierChange: (tier: string) =>
-      apiFetch<{ amountDueCents: number; creditCents: number }>(
-        "/api/v1/subscriptions/preview-tier-change",
-        { method: "POST", body: JSON.stringify({ tier }) },
-      ),
-    previewFrequencyChange: (billingFrequency: string) =>
-      apiFetch<{ amountDueCents: number; creditCents: number }>(
-        "/api/v1/subscriptions/preview-frequency-change",
-        { method: "POST", body: JSON.stringify({ billingFrequency }) },
+        "/api/v1/subscriptions/change-plan",
+        { method: "POST", body: JSON.stringify({ tier, billingFrequency }) },
       ),
   },
   paymentMethods: {
     list: () =>
-      apiFetch<{ id: string; brand: string; last4: string; expMonth: number; expYear: number; isDefault: boolean }[]>(
+      apiFetch<{ id: string; brand: string; last4: string; expMonth: number; expYear: number; nickname: string | null; isDefault: boolean }[]>(
         "/api/v1/payment-methods",
       ),
-    add: (paymentMethodId: string) =>
+    add: (paymentMethodId: string, nickname?: string) =>
       apiFetch<{ id: string }>("/api/v1/payment-methods", {
         method: "POST",
-        body: JSON.stringify({ paymentMethodId }),
+        body: JSON.stringify({ paymentMethodId, nickname }),
       }),
     setDefault: (paymentMethodId: string) =>
       apiFetch<{ paymentMethodId: string }>("/api/v1/payment-methods/default", {
@@ -186,5 +181,16 @@ export const api = {
       }),
     remove: (id: string) =>
       apiFetch<null>(`/api/v1/payment-methods/${id}`, { method: "DELETE" }),
+  },
+  users: {
+    getMe: () =>
+      apiFetch<{ email: string; name: string }>("/api/v1/users/me"),
+    updateMe: (name: string) =>
+      apiFetch<{ email: string; name: string }>("/api/v1/users/me", {
+        method: "PATCH",
+        body: JSON.stringify({ name }),
+      }),
+    deleteMe: () =>
+      apiFetch<{ message: string }>("/api/v1/users/me", { method: "DELETE" }),
   },
 };

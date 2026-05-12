@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { env } from "../../lib/env.js";
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: env.AWS_REGION }));
@@ -65,6 +65,25 @@ export const userRepository = {
       Key: { pk: pk(email), sk: SK },
       UpdateExpression: "SET defaultPaymentMethodId = :id",
       ExpressionAttributeValues: { ":id": paymentMethodId },
+    }));
+  },
+
+  async updateName(email: string, name: string): Promise<void> {
+    await client.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: { pk: pk(email), sk: SK },
+      UpdateExpression: "SET #n = :name, updatedAt = :now",
+      ExpressionAttributeNames: { "#n": "name" },
+      ExpressionAttributeValues: { ":name": name, ":now": new Date().toISOString() },
+    }));
+  },
+
+  async deleteByUserId(userId: string): Promise<void> {
+    const user = await this.findByCognitoSub(userId);
+    if (!user) return;
+    await client.send(new DeleteCommand({
+      TableName: TABLE,
+      Key: { pk: pk(user.email), sk: SK },
     }));
   },
 };

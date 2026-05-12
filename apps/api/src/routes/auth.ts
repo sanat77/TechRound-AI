@@ -61,4 +61,11 @@ router.post("/confirm-reset-password", asyncHandler(async (req, res) => {
   sendSuccess(res, { message: "Password reset successful" });
 }));
 
+router.post("/change-password", requireAuth, asyncHandler(async (req, res) => {
+  const body = req.body as Record<string, string | undefined>;
+  const accessToken = (req.headers.authorization ?? "").replace("Bearer ", "");
+  await authService.changePassword(accessToken, body["currentPassword"] ?? "", body["newPassword"] ?? "");
+  sendSuccess(res, { message: "Password changed successfully" });
+}));
+
 export default router;

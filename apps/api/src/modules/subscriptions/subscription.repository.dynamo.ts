@@ -110,6 +110,7 @@ export const dynamoSubscriptionRepository: SubscriptionRepository = {
 
   async scanByStatusAndDate(status: SubscriptionStatus, dateField, beforeOrEqual) {
     const items: Subscription[] = [];
+    // DynamoDB LastEvaluatedKey is untyped in the AWS SDK v3
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let exclusiveStartKey: Record<string, any> | undefined;
 
@@ -129,5 +130,19 @@ export const dynamoSubscriptionRepository: SubscriptionRepository = {
     }
 
     return items;
+  },
+
+  async deleteAllByUserId(userId: string): Promise<void> {
+    const result = await client.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": pk(userId) },
+        ProjectionExpression: "pk, sk",
+      })
+    );
+    for (const item of result.Items ?? []) {
+      await client.send(new DeleteCommand({ TableName: TABLE, Key: { pk: item.pk, sk: item.sk } }));
+    }
   },
 };

@@ -7,6 +7,7 @@ const USER_KEY = "tr_user";
 interface AuthUser {
   userId: string;
   email: string;
+  name?: string;
 }
 
 interface AuthContextValue {

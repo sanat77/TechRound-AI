@@ -5,6 +5,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendSuccess } from "../lib/http.js";
 import { subscriptionService } from "../lib/services.js";
 import { AppError } from "../lib/errors.js";
+import { validateEnum } from "../lib/validation.js";
 
 const router = Router();
 
@@ -27,61 +28,32 @@ router.delete("/pending", requireAuth, asyncHandler(async (req, res) => {
   sendSuccess(res, null);
 }));
 
-// Initial subscription creation (from select-tier page)
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
-  const { tier, billingFrequency, paymentMethodId } = req.body as { tier?: AccountTier; billingFrequency?: BillingFrequency; paymentMethodId?: string };
-  if (!tier || !VALID_TIERS.includes(tier)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid tier is required (FREE, BASIC, PREMIUM)");
-  }
-  if (!billingFrequency || !VALID_FREQUENCIES.includes(billingFrequency)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid billingFrequency is required (MONTHLY, ANNUAL)");
-  }
+  const { tier: rawTier, billingFrequency: rawFreq, paymentMethodId } = req.body as { tier?: string; billingFrequency?: string; paymentMethodId?: string };
+  const tier = validateEnum(rawTier, VALID_TIERS, "tier");
+  const billingFrequency = validateEnum(rawFreq, VALID_FREQUENCIES, "billingFrequency");
   await subscriptionService.createSubscription(req.auth!.userId, req.auth!.email, tier, billingFrequency, paymentMethodId);
   const sub = await subscriptionService.getActive(req.auth!.userId);
   sendSuccess(res, sub, 201);
 }));
 
-// Preview tier change cost (read-only)
-router.post("/preview-tier-change", requireAuth, asyncHandler(async (req, res) => {
-  const { tier } = req.body as { tier?: AccountTier };
-  if (!tier || !VALID_TIERS.includes(tier)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid tier is required (FREE, BASIC, PREMIUM)");
-  }
-  const result = await subscriptionService.previewTierChange(req.auth!.userId, tier);
+router.post("/preview-change", requireAuth, asyncHandler(async (req, res) => {
+  const { tier: rawTier, billingFrequency: rawFreq } = req.body as { tier?: string; billingFrequency?: string };
+  const tier = validateEnum(rawTier, VALID_TIERS, "tier");
+  const billingFrequency = validateEnum(rawFreq, VALID_FREQUENCIES, "billingFrequency");
+  const result = await subscriptionService.previewChange(req.auth!.userId, tier, billingFrequency);
   sendSuccess(res, result);
 }));
 
-// Preview frequency change cost (read-only)
-router.post("/preview-frequency-change", requireAuth, asyncHandler(async (req, res) => {
-  const { billingFrequency } = req.body as { billingFrequency?: BillingFrequency };
-  if (!billingFrequency || !VALID_FREQUENCIES.includes(billingFrequency)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid billingFrequency is required (MONTHLY, ANNUAL)");
-  }
-  const result = await subscriptionService.previewFrequencyChange(req.auth!.userId, billingFrequency);
+router.post("/change-plan", requireAuth, asyncHandler(async (req, res) => {
+  const { tier: rawTier, billingFrequency: rawFreq } = req.body as { tier?: string; billingFrequency?: string };
+  const tier = validateEnum(rawTier, VALID_TIERS, "tier");
+  const billingFrequency = validateEnum(rawFreq, VALID_FREQUENCIES, "billingFrequency");
+  const result = await subscriptionService.changePlan(req.auth!.userId, req.auth!.email, tier, billingFrequency);
   sendSuccess(res, result);
 }));
 
-// Change tier (upgrade or downgrade)
-router.post("/change-tier", requireAuth, asyncHandler(async (req, res) => {
-  const { tier } = req.body as { tier?: AccountTier };
-  if (!tier || !VALID_TIERS.includes(tier)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid tier is required (FREE, BASIC, PREMIUM)");
-  }
-  const result = await subscriptionService.changeTier(req.auth!.userId, req.auth!.email, tier);
-  sendSuccess(res, result);
-}));
-
-// Change billing frequency (monthly ↔ annual)
-router.post("/change-frequency", requireAuth, asyncHandler(async (req, res) => {
-  const { billingFrequency } = req.body as { billingFrequency?: BillingFrequency };
-  if (!billingFrequency || !VALID_FREQUENCIES.includes(billingFrequency)) {
-    throw new AppError(400, "BAD_REQUEST", "Valid billingFrequency is required (MONTHLY, ANNUAL)");
-  }
-  const result = await subscriptionService.changeFrequency(req.auth!.userId, req.auth!.email, billingFrequency as BillingFrequency);
-  sendSuccess(res, result);
-}));
-
-// Internal — called by billing-processor Lambda to charge renewal
+// TODO(M5): Add requireServiceToken middleware — currently any authenticated user can call this
 router.post("/renew", requireAuth, asyncHandler(async (req, res) => {
   const result = await subscriptionService.chargeRenewal(req.auth!.userId);
   sendSuccess(res, result);

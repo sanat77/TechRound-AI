@@ -9,4 +9,5 @@ export interface SessionRepository {
   findById(userId: string, id: string): Promise<Session | undefined>;
   findByUserId(userId: string, statusFilter?: SessionStatus): Promise<Session[]>;
   update(userId: string, id: string, patch: Partial<Session>): Promise<Session>;
+  deleteByUserId(userId: string): Promise<void>;
 }

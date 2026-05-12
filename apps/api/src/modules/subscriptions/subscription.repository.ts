@@ -9,4 +9,5 @@ export interface SubscriptionRepository {
   cancel(userId: string, startDate: string, cancelledAt: string): Promise<void>;
   listAll(userId: string): Promise<Subscription[]>;
   scanByStatusAndDate(status: SubscriptionStatus, dateField: "startDate" | "nextBillingDate", beforeOrEqual: string): Promise<Subscription[]>;
+  deleteAllByUserId(userId: string): Promise<void>;
 }

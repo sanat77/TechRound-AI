@@ -9,8 +9,11 @@ export const stripeService = {
     return customer.id;
   },
 
-  async attachPaymentMethod(customerId: string, paymentMethodId: string): Promise<void> {
+  async attachPaymentMethod(customerId: string, paymentMethodId: string, nickname?: string): Promise<void> {
     await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
+    if (nickname) {
+      await stripe.paymentMethods.update(paymentMethodId, { metadata: { nickname } });
+    }
   },
 
   async charge(customerId: string, paymentMethodId: string, amountCents: number): Promise<Stripe.PaymentIntent> {
