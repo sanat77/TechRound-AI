@@ -8,6 +8,7 @@
 4. Grace period session delete: allow users to delete a session from the dashboard if it's within the 60-second grace window (credits not deducted, session removable).
 5. Privacy Policy, Terms & Conditions, and Contact pages (static content with real legal copy and support email).
 6. Feedback/reporting UI: let users submit feedback on a completed session (rating, free-text comments) — wire to backend engine.
+7. Language parity: internally we use "credits" but users see "minutes" — audit all user-facing strings to ensure consistent "minutes" language (no mention of credits).
 
 ## Backend
 
