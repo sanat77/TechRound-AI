@@ -6,18 +6,20 @@ import { api } from "../lib/api.js";
 interface SubData {
   tier: AccountTier;
   billingFrequency: BillingFrequency;
+  startDate: string;
   nextBillingDate: string;
 }
 
 export function PlanPanel() {
   const [sub, setSub] = useState<SubData | null>(null);
+  const [pending, setPending] = useState<SubData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.subscriptions.getActive()
-      .then((s) => setSub(s as unknown as SubData))
-      .catch(() => setSub(null))
-      .finally(() => setLoading(false));
+    Promise.all([
+      api.subscriptions.getActive().then((s) => setSub(s as unknown as SubData)).catch(() => setSub(null)),
+      api.subscriptions.getPending().then((s) => setPending(s as unknown as SubData | null)).catch(() => setPending(null)),
+    ]).finally(() => setLoading(false));
   }, []);
 
   if (loading) return <p className="text-sm text-gray-400">Loading…</p>;
@@ -56,6 +58,19 @@ export function PlanPanel() {
           </div>
         )}
       </div>
+
+      {pending && (
+        <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 mb-4 text-sm">
+          <p className="text-warning font-medium mb-1">Upcoming plan change</p>
+          <p className="text-gray-300">
+            Your plan will switch to <span className="text-white font-medium capitalize">{pending.tier}</span> on{" "}
+            {new Date(pending.startDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.
+            {pending.tier === AccountTier.Free
+              ? " You will not be charged after that date."
+              : ` You'll be billed $${(TIER_PRICES[pending.tier][pending.billingFrequency] / 100).toFixed(0)}/${pending.billingFrequency === BillingFrequency.Annual ? "yr" : "mo"} starting then.`}
+          </p>
+        </div>
+      )}
 
       <Link to="/change-plan" className="text-sm text-accent hover:underline">Change plan or billing cycle →</Link>
     </div>

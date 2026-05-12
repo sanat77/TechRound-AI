@@ -5,6 +5,7 @@ import { Elements } from "@stripe/react-stripe-js";
 import { AccountTier, BillingFrequency, TIER_PRICES } from "@techround/shared";
 import { AppLayout } from "../components/layout/index.js";
 import { PaymentModal } from "../components/PaymentModal.js";
+import { ConfirmPlanModal } from "../components/ConfirmPlanModal.js";
 import { api, ApiRequestError } from "../lib/api.js";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
@@ -34,6 +35,7 @@ export default function ChangePlanPage() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     api.subscriptions.getActive().then((sub) => {
@@ -57,6 +59,7 @@ export default function ChangePlanPage() {
 
   async function handleConfirm() {
     if (!hasChange || !targetTier) return;
+    setShowConfirm(false);
     setConfirming(true);
     setError(null);
     try {
@@ -170,11 +173,26 @@ export default function ChangePlanPage() {
       {error && <p className="text-sm text-danger mb-4">{error}</p>}
 
       <div className="flex gap-3">
-        <button onClick={handleConfirm} disabled={!hasChange || confirming} className="px-6 py-3 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">
+        <button onClick={() => setShowConfirm(true)} disabled={!hasChange || confirming || !preview} className="px-6 py-3 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed">
           {confirming ? "Processing…" : preview?.immediate ? "Confirm & Pay" : "Confirm Change"}
         </button>
         <Link to="/settings" className="px-6 py-3 border border-border text-gray-300 rounded-md text-sm font-medium hover:bg-border inline-block">Cancel</Link>
       </div>
+
+      {preview && (
+        <ConfirmPlanModal
+          open={showConfirm}
+          onConfirm={handleConfirm}
+          onCancel={() => setShowConfirm(false)}
+          planLabel={PLANS.find((p) => p.tier === targetTier)?.label ?? ""}
+          frequency={frequency}
+          immediate={preview.immediate}
+          amountDueCents={preview.amountDueCents}
+          creditCents={preview.creditCents}
+          newPriceCents={preview.newPriceCents}
+          effectiveDate={preview.effectiveDate}
+        />
+      )}
 
       <Elements stripe={stripePromise}>
         <PaymentModal
