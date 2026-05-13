@@ -127,9 +127,12 @@ export function PaymentModal({ open, tierLabel, frequencyLabel, amountLabel, mod
           </button>
         </form>
 
-        <div className="flex items-center justify-center gap-1.5 mt-6 text-xs text-zinc-600">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-          Secured by Stripe
+        <div className="flex flex-col items-center gap-1 mt-6">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-600">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+            Secured by Stripe
+          </div>
+          <p className="text-[11px] text-zinc-600 text-center">We never store your card details — payments are processed entirely by Stripe.</p>
         </div>
       </div>
     </div>

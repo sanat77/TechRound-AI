@@ -11,9 +11,9 @@ import { api, ApiRequestError } from "../lib/api.js";
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 const PLANS = [
-  { tier: AccountTier.Free, label: "Free", credits: "2 interviews/month · 30 min each", features: ["AI mock interviews", "Basic feedback"] },
-  { tier: AccountTier.Basic, label: "Basic", credits: "40 interviews/month · 45 min each", features: ["System design interviews", "Detailed scoring", "Interview history"] },
-  { tier: AccountTier.Premium, label: "Premium", credits: "Unlimited · 60 min each", features: ["All Basic features", "Priority AI", "Custom topics", "Exportable reports"] },
+  { tier: AccountTier.Free, label: "Free", credits: "2 credits/month (30 min)", features: ["AI mock interviews", "Basic feedback"] },
+  { tier: AccountTier.Basic, label: "Basic", credits: "40 credits/month (10 hrs)", features: ["System design interviews", "Detailed scoring", "Interview history"] },
+  { tier: AccountTier.Premium, label: "Premium", credits: "Unlimited credits", features: ["All Basic features", "Priority AI", "Custom topics", "Exportable reports"] },
 ];
 
 interface Preview {
@@ -136,6 +136,8 @@ export default function ChangePlanPage() {
           );
         })}
       </div>
+
+      <p className="text-xs text-muted text-center mb-6">1 credit = 15 minutes of interview time</p>
 
       {hasChange && preview && (
         <div className="bg-card border border-border rounded-lg p-6 mb-6">

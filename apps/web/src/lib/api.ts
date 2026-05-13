@@ -60,6 +60,7 @@ import type {
   UserSessionSummary,
   SessionStatus,
   Subscription,
+  Problem,
 } from "@techround/shared";
 
 export const api = {
@@ -126,6 +127,8 @@ export const api = {
     get: (id: string) => apiFetch<Session>(`/api/v1/sessions/${id}`),
     end: (id: string) =>
       apiFetch<Session>(`/api/v1/sessions/${id}/end`, { method: "POST" }),
+    cancel: (id: string) =>
+      apiFetch<Session>(`/api/v1/sessions/${id}/cancel`, { method: "POST" }),
     saveState: (id: string, state: { code?: string; languageId?: string; elapsedSeconds?: number }) =>
       apiFetch<Session>(`/api/v1/sessions/${id}/state`, {
         method: "PATCH",
@@ -139,6 +142,10 @@ export const api = {
         `/api/v1/sessions/${sessionId}/voice/token`,
         { method: "POST", body: JSON.stringify({ agent }) }
       ),
+  },
+
+  problems: {
+    get: (id: string) => apiFetch<Problem>(`/api/v1/problems/${id}`),
   },
 
   subscriptions: {

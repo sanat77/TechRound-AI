@@ -1,34 +1,48 @@
-# TODO
+# TODO — 2-Day Launch Sprint
 
-## Frontend
+## Day 1 — Trust, Billing & Interview UX
 
-1. Add 60-second grace period cancel: show "Cancel (no charge)" in UI during that window.
-2. Auto-login after email verification — set up infra (custom auth challenge or token-issuing Lambda) so users don't need to re-enter password post-verification.
-3. Enable auth functionality for Google, etc (SSO).
-4. Grace period session delete: allow users to delete a session from the dashboard if it's within the 60-second grace window (credits not deducted, session removable).
-5. Privacy Policy, Terms & Conditions, and Contact pages (static content with real legal copy and support email).
-6. Feedback/reporting UI: let users submit feedback on a completed session (rating, free-text comments) — wire to backend engine.
-7. Language parity: internally we use "credits" but users see "minutes" — audit all user-facing strings to ensure consistent "minutes" language (no mention of credits).
+- [ ] Privacy Policy, Terms & Conditions, Contact pages (real legal copy, linked from checkout)
+- [ ] Transactional emails: payment receipt, payment failure (signup verify already via Cognito)
+- [ ] Agent graceful wrap-up when time expires (add timeLimit to room metadata + wrap-up prompt)
 
-## Backend
+## Day 2 — Product Quality & Launch Prep
 
-1. Add 60-second grace period cancel: if session ends within 60s of start, refund credits.
-2. Send transactional emails to users (payment receipts, signup confirmation, plan changes, payment failures).
-3. Add code execution engine (run candidate code against test cases in the editor).
-4. Create a knowledge base agent for TechRound AI.
-5. Add info/debug logs and onboard the application logs to CloudWatch.
-6. Refactor `apps/api/src/routes/` into per-version folders (`routes/v1/`, `routes/v2/`) and add versioned `/api/v{n}/health` endpoints.
-7. Set up GitHub Actions workflow to deploy CDK (`infra/cdk`) changes automatically, using AWS OIDC federation (no long-lived access keys stored as secrets).
-8. Expand question bank: add more problems per difficulty level (easy/medium/hard), refine existing ones for clarity and quality.
-9. Feedback reporting engine: API to accept session feedback (rating, comments), store it, and surface aggregated insights.
-10. Grace period session delete: `DELETE /sessions/:id` that only succeeds if session is within 60s of creation and refunds credits.
+- [ ] Prompt-engineer the interview agent: tone, hint ladder, realism, warmth
+- [ ] Expand question bank: enough variety for 10+ sessions without repeats
+- [ ] End-to-end dogfood: run 3–5 full sessions on current infra, fix what breaks
+- [ ] CloudWatch structured logging (info/warn/error) from API + agent
+- [ ] Verify email delivery + Stripe flows in current environment
+- [ ] Soft launch to small invite list
 
-## Infrastructure
+---
 
-1. Set up prod environment with clear dev/prod segregation (separate AWS accounts or isolated stacks, separate Cognito pools, separate DynamoDB tables, env-based config).
-2. CI/CD pipeline deploys to dev by default, prod requires manual approval or tagged release.
+## Next (post-launch, this week)
 
-## Agent
+- [ ] Async feedback report v0: background job → structured report with hire verdict (Strong Hire → Strong No Hire) + strengths/gaps/next steps → email to user
+- [ ] Named interviewer persona + turn indicators ("Alex is speaking…" / "You")
+- [ ] Post-session feedback UI: 1–5 star + free-text
+- [ ] Prod AWS account separation: isolated stack, separate Cognito pool, separate DynamoDB tables, Stripe live keys, env-based config
 
-1. Prompt engineer the interview agent (improve instructions, tone, hint ladder, problem presentation).
-2. Notify agent of remaining time via room metadata so it can wrap up the interview gracefully.
+---
+
+## Deferred (v1.1+)
+
+- [ ] Code execution engine / Judge0 integration
+- [ ] Auto-login after email verification
+- [ ] SSO / Google login
+- [ ] Grace-period session delete from dashboard UI
+- [ ] Knowledge base agent
+- [ ] Route versioning refactor
+- [ ] GitHub Actions OIDC CDK deploy pipeline
+- [ ] Expanded agent catalog: system design, behavioral, frontend, ML/data
+- [ ] Free tier across all agent types
+- [ ] Real user testimonials (collect from early cohort)
+- [ ] CI/CD with manual prod approval
+
+---
+
+## ⚠️ Open Decisions
+
+1. **Code execution in or out for v1?** If out, position as "voice interview + code discussion."
+2. **Async email report in or out for v1?** If out, ship inline post-session summary; promise deep report in v1.1.

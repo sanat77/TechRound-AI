@@ -19,9 +19,9 @@ interface PlanDef {
 }
 
 const PLANS: PlanDef[] = [
-  { tier: AccountTier.Free, label: "Free", credits: "2 interviews/month", creditsDetail: "Up to 30 min each", features: ["AI-powered mock interviews", "Coding & behavioral types", "Basic feedback report"] },
-  { tier: AccountTier.Basic, label: "Basic", credits: "40 interviews/month", creditsDetail: "Up to 45 min each", features: ["Everything in Free", "System design interviews", "Detailed scoring", "Interview history"], popular: true },
-  { tier: AccountTier.Premium, label: "Premium", credits: "Unlimited interviews", creditsDetail: "Up to 60 min each", features: ["Everything in Basic", "Priority AI response", "Custom topic selection", "Exportable reports"] },
+  { tier: AccountTier.Free, label: "Free", credits: "2 credits/month (30 min)", creditsDetail: "Up to 30 min each", features: ["AI-powered mock interviews", "Coding & behavioral types", "Basic feedback report"] },
+  { tier: AccountTier.Basic, label: "Basic", credits: "40 credits/month (10 hrs)", creditsDetail: "Up to 45 min each", features: ["Everything in Free", "System design interviews", "Detailed scoring", "Interview history"], popular: true },
+  { tier: AccountTier.Premium, label: "Premium", credits: "Unlimited credits", creditsDetail: "Up to 60 min each", features: ["Everything in Basic", "Priority AI response", "Custom topic selection", "Exportable reports"] },
 ];
 
 /** Compute the maximum annual savings across paid tiers ($). */
@@ -68,7 +68,8 @@ export default function SelectPlanPage() {
     }
   }
 
-  async function handlePayment(paymentMethodId: string) {
+  async function handlePayment(paymentMethodId: string, nickname: string, setAsDefault: boolean) {
+    await api.paymentMethods.add(paymentMethodId, nickname || undefined);
     await api.subscriptions.create(selected, frequency, paymentMethodId);
     navigate("/dashboard");
   }
@@ -152,6 +153,8 @@ export default function SelectPlanPage() {
               );
             })}
           </div>
+
+          <p className="text-xs text-muted text-center mt-4">1 credit = 15 minutes of interview time</p>
 
           <div className="mt-10 flex justify-end max-w-[900px] mx-auto">
             <button

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
+import { SessionStatus } from "@techround/shared";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireSessionOwnership } from "../middleware/requireSessionOwnership.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
@@ -31,7 +32,7 @@ router.post(
   requireSessionOwnership,
   asyncHandler(async (req, res) => {
     const session = req.session!;
-    if (session.status !== "ACTIVE") {
+    if (session.status !== SessionStatus.Active) {
       throw new AppError(
         400,
         "SESSION_NOT_ACTIVE",

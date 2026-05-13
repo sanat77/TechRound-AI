@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { SessionStatus } from "@techround/shared";
 import { AppLayout } from "../components/layout/index.js";
 import { api } from "../lib/api.js";
 
@@ -49,7 +50,7 @@ export default function DashboardPage() {
         {sessions.map((s) => (
           <div
             key={s.id}
-            onClick={() => navigate(s.status === "ACTIVE" ? `/sessions/${s.id}/room` : `/sessions/${s.id}`)}
+            onClick={() => navigate(s.status === SessionStatus.Active ? `/sessions/${s.id}/room` : `/sessions/${s.id}`)}
             className="bg-card border border-border rounded-lg px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:border-accent/50 transition-colors"
           >
             <div className="flex items-center gap-4 flex-1 min-w-0">

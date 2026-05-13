@@ -1,4 +1,5 @@
-import type { Session, SessionStatus } from "@techround/shared";
+import type { Session } from "@techround/shared";
+import { SessionStatus } from "@techround/shared";
 
 /**
  * SessionRepository interface.

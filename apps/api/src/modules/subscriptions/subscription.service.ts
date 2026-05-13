@@ -1,4 +1,4 @@
-import { AccountTier, BillingFrequency, SubscriptionStatus, TIER_CONFIGS, TIER_PRICES } from "@techround/shared";
+import { AccountTier, BillingFrequency, SessionStatus, SubscriptionStatus, TIER_CONFIGS, TIER_PRICES } from "@techround/shared";
 import type { Subscription } from "@techround/shared";
 import type { SubscriptionRepository } from "./subscription.repository.js";
 import type { SessionRepository } from "../sessions/session.repository.js";
@@ -200,7 +200,7 @@ export function createSubscriptionService(
       const startDate = sub?.startDate ?? "1970-01-01";
       const sessions = await sessionRepo.findByUserId(userId);
       const usedCredits = sessions
-        .filter((s) => s.startedAt && s.startedAt >= startDate)
+        .filter((s) => s.startedAt && s.startedAt >= startDate && s.status !== SessionStatus.Cancelled)
         .reduce((sum, s) => sum + (s.credits ?? 0), 0);
 
       if (usedCredits + credits > config.monthlyCredits) {

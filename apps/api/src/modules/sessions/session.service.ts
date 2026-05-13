@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
-import type { Session, SessionStatus, UserSessionSummary, Difficulty } from "@techround/shared";
+import type { Session, UserSessionSummary, Difficulty } from "@techround/shared";
+import { SessionStatus } from "@techround/shared";
 import type { SessionRepository } from "./session.repository.js";
 import type { SessionBlobStore } from "./session.blob-store.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
@@ -28,7 +29,7 @@ export function createSessionService(
       const session: Session = {
         id: randomUUID(),
         userId,
-        status: "ACTIVE",
+        status: SessionStatus.Active,
         phase: "INTRO",
         difficulty,
         timeLimit,
@@ -55,11 +56,26 @@ export function createSessionService(
     async end(userId: string, id: string): Promise<Session> {
       const session = await repo.findById(userId, id);
       if (!session) throw new NotFoundError(`Session ${id} not found`);
-      if (session.status !== "ACTIVE") {
+      if (session.status !== SessionStatus.Active) {
         throw new BadRequestError(`Cannot end a session with status ${session.status}`);
       }
       const now = new Date().toISOString();
-      return repo.update(userId, id, { status: "ENDED", phase: "DEBRIEF", endedAt: now, updatedAt: now });
+      return repo.update(userId, id, { status: SessionStatus.Ended, phase: "DEBRIEF", endedAt: now, updatedAt: now });
+    },
+
+    /** Cancel within 60s grace period — no charge. */
+    async cancel(userId: string, id: string): Promise<Session> {
+      const session = await repo.findById(userId, id);
+      if (!session) throw new NotFoundError(`Session ${id} not found`);
+      if (session.status !== SessionStatus.Active) {
+        throw new BadRequestError(`Cannot cancel a session with status ${session.status}`);
+      }
+      const elapsedMs = Date.now() - new Date(session.createdAt).getTime();
+      if (elapsedMs > 60_000) {
+        throw new BadRequestError("Grace period expired — cannot cancel for free after 60 seconds");
+      }
+      const now = new Date().toISOString();
+      return repo.update(userId, id, { status: SessionStatus.Cancelled, endedAt: now, updatedAt: now });
     },
 
     async update(userId: string, id: string, patch: Partial<Session>): Promise<Session> {

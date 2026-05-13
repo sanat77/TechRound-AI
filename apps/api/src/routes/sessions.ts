@@ -5,7 +5,8 @@ import { sessionService } from "../lib/services.js";
 import { sendSuccess } from "../lib/http.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { AppError } from "../lib/errors.js";
-import type { Difficulty, SessionStatus } from "@techround/shared";
+import { SessionStatus } from "@techround/shared";
+import type { Difficulty } from "@techround/shared";
 
 const router = Router();
 
@@ -26,7 +27,7 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
 
 router.get("/", requireAuth, asyncHandler(async (req, res) => {
   const status = req.query["status"] as string | undefined;
-  if (status && !["PENDING", "ACTIVE", "ENDED"].includes(status)) {
+  if (status && !Object.values(SessionStatus).includes(status as SessionStatus)) {
     throw new AppError(400, "BAD_REQUEST", "Invalid status");
   }
   const sessions = await sessionService.list(req.auth!.userId, status as SessionStatus | undefined);
@@ -39,6 +40,11 @@ router.get("/:id", requireAuth, requireSessionOwnership, (req, res) => {
 
 router.post("/:id/end", requireAuth, requireSessionOwnership, asyncHandler(async (req, res) => {
   const session = await sessionService.end(req.auth!.userId, req.params["id"]!);
+  sendSuccess(res, session);
+}));
+
+router.post("/:id/cancel", requireAuth, requireSessionOwnership, asyncHandler(async (req, res) => {
+  const session = await sessionService.cancel(req.auth!.userId, req.params["id"]!);
   sendSuccess(res, session);
 }));
 

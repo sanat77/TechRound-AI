@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { SessionStatus } from "@techround/shared";
 import { AppLayout } from "../components/layout/index.js";
 import { api, ApiRequestError } from "../lib/api.js";
 
@@ -88,7 +89,7 @@ export default function SessionDetailPage() {
         </div>
 
         <div className="flex gap-3">
-          {session.status === "ACTIVE" && (
+          {session.status === SessionStatus.Active && (
             <>
               <button
                 onClick={() => navigate(`/sessions/${id}/room`)}
@@ -105,7 +106,7 @@ export default function SessionDetailPage() {
               </button>
             </>
           )}
-          {session.status === "ENDED" && (
+          {session.status === SessionStatus.Ended && (
             <p className="text-sm text-muted">Debrief report coming soon.</p>
           )}
         </div>

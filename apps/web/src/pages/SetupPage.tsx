@@ -59,6 +59,7 @@ export default function SetupPage() {
             options={TIME_LIMITS.map((t, i) => ({ value: String(i), label: t.label }))}
             onChange={setSelectedIndex}
           />
+          <p className="text-xs text-muted">1 credit = 15 minutes of interview time</p>
 
           {error && <p className="text-sm text-danger">{error}</p>}
 

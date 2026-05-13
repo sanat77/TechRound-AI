@@ -1,5 +1,10 @@
 /** Lifecycle state of a practice session */
-export type SessionStatus = "PENDING" | "ACTIVE" | "ENDED";
+export enum SessionStatus {
+  Pending = "PENDING",
+  Active = "ACTIVE",
+  Ended = "ENDED",
+  Cancelled = "CANCELLED",
+}
 
 /**
  * Current phase within a session.
