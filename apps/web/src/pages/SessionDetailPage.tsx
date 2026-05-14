@@ -95,7 +95,7 @@ export default function SessionDetailPage() {
                 onClick={() => navigate(`/sessions/${id}/room`)}
                 className="px-5 py-2.5 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium"
               >
-                Join Voice Room
+                Join Session
               </button>
               <button
                 onClick={handleEnd}

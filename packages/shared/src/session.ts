@@ -24,6 +24,7 @@ export interface Session {
   timeLimit: number; // minutes
   credits: number; // 1 credit = 15 minutes
   problemId: string;
+  problemTitle: string;
   languageId?: string;
   code?: string;
   elapsedSeconds?: number; // time spent in room, paused on leave
@@ -46,6 +47,7 @@ export interface UserSessionSummary {
   timeLimit: number;
   credits: number;
   problemId: string;
+  problemTitle: string;
   languageId?: string;
   createdAt: string;
   updatedAt: string;

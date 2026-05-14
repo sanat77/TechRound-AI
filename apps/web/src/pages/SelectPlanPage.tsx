@@ -68,7 +68,7 @@ export default function SelectPlanPage() {
     }
   }
 
-  async function handlePayment(paymentMethodId: string, nickname: string, setAsDefault: boolean) {
+  async function handlePayment(paymentMethodId: string, nickname: string, _setAsDefault: boolean) {
     await api.paymentMethods.add(paymentMethodId, nickname || undefined);
     await api.subscriptions.create(selected, frequency, paymentMethodId);
     navigate("/dashboard");

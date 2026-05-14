@@ -13,6 +13,8 @@ import ChangePlanPage from "./pages/ChangePlanPage.js";
 import SetupPage from "./pages/SetupPage.js";
 import InterviewRoomPage from "./pages/InterviewRoomPage.js";
 import SessionDetailPage from "./pages/SessionDetailPage.js";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.js";
+import TermsPage from "./pages/TermsPage.js";
 import RootGate from "./pages/RootGate.js";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="/verify" element={<VerifyPendingPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
 
           {/* Protected */}
           <Route path="/" element={<RequireAuth><RootGate /></RequireAuth>} />

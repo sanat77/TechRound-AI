@@ -3,12 +3,13 @@ TechRound voice agent entrypoint.
 
 Flow:
   1. Connect to a LiveKit room. Room metadata carries
-     "agent_type:tier:userId:sessionId:problem_context".
+     "agent_type:tier:userId:sessionId:timeLimit:problem_context".
   2. Load conversation history from the API if resuming a session.
   3. Start an AgentSession (STT + LLM + TTS + VAD) with the chosen agent.
   4. Handle three message types on the VOICE_DATA_TOPIC data channel (see
      protocol.py): "interrupt", "context", "code".
   5. Persist conversation history to the API after each complete agent turn.
+  6. Inject wrap-up instruction ~3 minutes before time expires.
 """
 
 import asyncio
@@ -25,6 +26,7 @@ from livekit.agents.voice import SpeechHandle
 from livekit.plugins import openai, silero
 
 from agents import AGENT_REGISTRY
+from agents.leetcode import WRAP_UP_INSTRUCTION
 from api_client import get_history, post_history
 from protocol import (
     MSG_CODE,
@@ -84,15 +86,16 @@ def create_session(tier: str = DEFAULT_TIER) -> AgentSession:
 # ─── Room metadata ────────────────────────────────────────────────────────────
 
 
-def parse_room_metadata(metadata: str) -> tuple[str, str, str, str, str]:
-    """Parse room metadata: 'agent_type:tier:userId:sessionId:problem_context'."""
-    parts = (metadata or "").split(":", 4)
+def parse_room_metadata(metadata: str) -> tuple[str, str, str, str, str, int]:
+    """Parse room metadata: 'agent_type:tier:userId:sessionId:timeLimit:problem_context'."""
+    parts = (metadata or "").split(":", 5)
     agent_type = parts[0] if parts[0] in AGENT_REGISTRY else DEFAULT_AGENT
     tier = parts[1] if len(parts) > 1 and parts[1] in TIER_CONFIGS else DEFAULT_TIER
     user_id = parts[2] if len(parts) > 2 else ""
     session_id = parts[3] if len(parts) > 3 else ""
-    problem_context = parts[4] if len(parts) > 4 else ""
-    return agent_type, tier, user_id, session_id, problem_context
+    time_limit = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 15
+    problem_context = parts[5] if len(parts) > 5 else ""
+    return agent_type, tier, user_id, session_id, time_limit, problem_context
 
 
 # ─── Code context manager ────────────────────────────────────────────────────
@@ -286,10 +289,10 @@ def install_history_persistence(
 async def entrypoint(ctx: agents.JobContext) -> None:
     await ctx.connect()
 
-    agent_type, tier, user_id, session_id, problem_context = parse_room_metadata(ctx.room.metadata or "")
-    logger.info("Starting agent type=%s tier=%s session=%s", agent_type, tier, session_id)
+    agent_type, tier, user_id, session_id, time_limit, problem_context = parse_room_metadata(ctx.room.metadata or "")
+    logger.info("Starting agent type=%s tier=%s session=%s time_limit=%d", agent_type, tier, session_id, time_limit)
 
-    agent = AGENT_REGISTRY[agent_type](problem_context=problem_context)
+    agent = AGENT_REGISTRY[agent_type](problem_context=problem_context, time_limit=time_limit)
     session = create_session(tier)
 
     resumed = await restore_history(agent, session_id, user_id)
@@ -306,6 +309,24 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     install_history_persistence(session, agent, session_id, user_id, context)
 
     speech.generate_reply(instructions=greeting)
+
+    # Schedule wrap-up nudge ~3 minutes before time expires (background task
+    # so it doesn't block the entrypoint and gets cancelled on disconnect).
+    async def _schedule_wrap_up() -> None:
+        try:
+            wrap_up_delay = max(0, (time_limit * 60) - 180)
+            await asyncio.sleep(wrap_up_delay)
+            logger.info("Injecting wrap-up instruction")
+            speech.generate_reply(instructions=WRAP_UP_INSTRUCTION)
+        except asyncio.CancelledError:
+            pass
+
+    wrap_up_task = asyncio.create_task(_schedule_wrap_up())
+
+    async def _cancel_wrap_up() -> None:
+        wrap_up_task.cancel()
+
+    ctx.add_shutdown_callback(_cancel_wrap_up)
 
 
 if __name__ == "__main__":

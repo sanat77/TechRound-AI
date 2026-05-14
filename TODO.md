@@ -2,13 +2,14 @@
 
 ## Day 1 — Trust, Billing & Interview UX
 
-- [ ] Privacy Policy, Terms & Conditions, Contact pages (real legal copy, linked from checkout)
+- [x] Privacy Policy & Terms of Service pages (linked from login, signup, checkout, footer)
+- [x] Agent graceful wrap-up when time expires (timeLimit in metadata + wrap-up prompt)
+- [x] Prompt-engineer the interview agent: named "Alex", time-aware, hint ladder, natural tone
+- [ ] Contact page (needs support email first)
 - [ ] Transactional emails: payment receipt, payment failure (signup verify already via Cognito)
-- [ ] Agent graceful wrap-up when time expires (add timeLimit to room metadata + wrap-up prompt)
 
 ## Day 2 — Product Quality & Launch Prep
 
-- [ ] Prompt-engineer the interview agent: tone, hint ladder, realism, warmth
 - [ ] Expand question bank: enough variety for 10+ sessions without repeats
 - [ ] End-to-end dogfood: run 3–5 full sessions on current infra, fix what breaks
 - [ ] CloudWatch structured logging (info/warn/error) from API + agent
@@ -17,8 +18,34 @@
 
 ---
 
+## Pre-Launch Checklist (before going live)
+
+- [ ] Buy domain (techround.ai or alternative)
+- [ ] Set up DNS + SSL (point to Render static site + API)
+- [ ] Create prod AWS account → Cognito user pool + SES (verify domain)
+- [ ] Set up support email (support@techround.ai via SES or Google Workspace)
+- [ ] Activate Stripe live mode (swap test keys for live keys)
+- [ ] Stripe webhook endpoint (invoice.payment_failed, subscription.deleted → downgrade accounts)
+- [ ] Create prod LiveKit Cloud project
+- [ ] Create prod MongoDB Atlas cluster
+- [ ] Create prod OpenAI API key (separate org/billing)
+- [ ] Deploy API as Render Web Service (separate from static site)
+- [ ] Deploy Python agent (Render/Railway/EC2 with LiveKit agent framework)
+- [ ] Configure all prod env vars in Render (API + Web + Agent)
+- [ ] Update CORS (WEB_ORIGIN → prod domain)
+- [ ] Rate limiting on auth endpoints (brute-force protection)
+- [ ] Add Contact page once email is live
+- [ ] Verify Cognito email flows (signup, password reset) with real domain
+- [ ] End-to-end payment test on live Stripe
+- [ ] Favicon + meta tags (title, description, OG image)
+
+---
+
 ## Next (post-launch, this week)
 
+- [ ] Stripe webhook handlers (payment_failed, subscription.deleted → auto-downgrade)
+- [ ] Account deletion flow (UI + API endpoint — referenced in Privacy Policy)
+- [ ] Session resume (rejoin room if browser closes mid-session)
 - [ ] Async feedback report v0: background job → structured report with hire verdict (Strong Hire → Strong No Hire) + strengths/gaps/next steps → email to user
 - [ ] Named interviewer persona + turn indicators ("Alex is speaking…" / "You")
 - [ ] Post-session feedback UI: 1–5 star + free-text

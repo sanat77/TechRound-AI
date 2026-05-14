@@ -133,6 +133,7 @@ export function PaymentModal({ open, tierLabel, frequencyLabel, amountLabel, mod
             Secured by Stripe
           </div>
           <p className="text-[11px] text-zinc-600 text-center">We never store your card details — payments are processed entirely by Stripe.</p>
+          <p className="text-[11px] text-zinc-600 text-center mt-1">By paying, you agree to our <a href="/terms" target="_blank" className="text-zinc-500 hover:text-white">Terms</a> and <a href="/privacy" target="_blank" className="text-zinc-500 hover:text-white">Privacy Policy</a>.</p>
         </div>
       </div>
     </div>

@@ -1,17 +1,24 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { SessionStatus } from "@techround/shared";
+import { SessionStatus, type Difficulty } from "@techround/shared";
 import { AppLayout } from "../components/layout/index.js";
 import { api } from "../lib/api.js";
 
 interface Session {
   id: string;
-  difficulty: string;
+  difficulty: Difficulty;
   timeLimit: number;
   problemId: string;
+  problemTitle: string;
   status: string;
   createdAt: string;
 }
+
+const DIFFICULTY_STYLE: Record<Difficulty, string> = {
+  EASY: "bg-green-900/40 text-green-400",
+  MEDIUM: "bg-yellow-900/40 text-yellow-400",
+  HARD: "bg-red-900/40 text-red-400",
+};
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -55,7 +62,8 @@ export default function DashboardPage() {
           >
             <div className="flex items-center gap-4 flex-1 min-w-0">
               <span className="text-[13px] text-muted whitespace-nowrap">{new Date(s.createdAt).toLocaleDateString()}</span>
-              <span className="text-sm font-medium truncate">{s.problemId}</span>
+              <span className="text-sm font-medium truncate">{s.problemTitle || s.problemId}</span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${DIFFICULTY_STYLE[s.difficulty]}`}>{s.difficulty.charAt(0) + s.difficulty.slice(1).toLowerCase()}</span>
               <span className="text-[13px] text-gray-500 whitespace-nowrap">{s.timeLimit} min</span>
             </div>
             <span className="text-xs text-gray-400 capitalize">{s.status}</span>

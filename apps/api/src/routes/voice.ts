@@ -48,7 +48,7 @@ router.post(
     const sub = await subscriptionService.getActive(req.auth!.userId);
     const tier = sub?.tier ?? "FREE";
 
-    // Metadata format: "<agent_type>:<tier>:<userId>:<sessionId>:<problem_context>" — parsed by the agent.
+    // Metadata format: "<agent_type>:<tier>:<userId>:<sessionId>:<timeLimit>:<problem_context>" — parsed by the agent.
     let problemContext = session.problemId || "";
     if (session.problemId) {
       const problem = await problemService.getById(session.problemId).catch(() => undefined);
@@ -66,7 +66,7 @@ router.post(
 
     await roomService.createRoom({
       name: roomName,
-      metadata: `${agentType}:${tier}:${req.auth!.userId}:${session.id}:${problemContext}`,
+      metadata: `${agentType}:${tier}:${req.auth!.userId}:${session.id}:${session.timeLimit}:${problemContext}`,
     });
 
     const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {

@@ -59,7 +59,7 @@ export default function LoginPage() {
       <div className="text-center text-[13px] text-gray-400 space-y-3">
         <Link to="/forgot-password" className="block text-accent">Forgot password?</Link>
         <span>Don't have an account? <Link to="/signup" className="text-accent">Sign up</Link></span>
-        <p className="text-xs text-muted">By signing in, you agree to our <Link to="/privacy" className="text-gray-400 hover:text-white">Privacy Policy</Link>.</p>
+        <p className="text-xs text-muted">By signing in, you agree to our <a href="/terms" target="_blank" className="text-gray-400 hover:text-white">Terms</a> and <a href="/privacy" target="_blank" className="text-gray-400 hover:text-white">Privacy Policy</a>.</p>
       </div>
     </AuthLayout>
   );
