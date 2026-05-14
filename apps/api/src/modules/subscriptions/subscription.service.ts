@@ -205,7 +205,7 @@ export function createSubscriptionService(
 
       if (usedCredits + credits > config.monthlyCredits) {
         throw new BadRequestError(
-          `Monthly credit quota exceeded. Used: ${usedCredits}/${config.monthlyCredits} credits (${tier} tier)`,
+          `Monthly credit quota exceeded. Used: ${usedCredits}/${config.monthlyCredits} credits (${tier} Tier)`,
         );
       }
 
