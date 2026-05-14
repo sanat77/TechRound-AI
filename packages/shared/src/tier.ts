@@ -21,8 +21,8 @@ export interface TierConfig {
 /** Monthly price in cents (USD) */
 export const TIER_PRICES: Record<AccountTier, Record<BillingFrequency, number>> = {
   [AccountTier.Free]: { [BillingFrequency.Monthly]: 0, [BillingFrequency.Annual]: 0 },
-  [AccountTier.Basic]: { [BillingFrequency.Monthly]: 2400, [BillingFrequency.Annual]: 24000 },
-  [AccountTier.Premium]: { [BillingFrequency.Monthly]: 4500, [BillingFrequency.Annual]: 45000 },
+  [AccountTier.Basic]: { [BillingFrequency.Monthly]: 1400, [BillingFrequency.Annual]: 14000 },
+  [AccountTier.Premium]: { [BillingFrequency.Monthly]: 2700, [BillingFrequency.Annual]: 27000 },
 };
 
 export const TIER_RANK: Record<AccountTier, number> = {
