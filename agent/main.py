@@ -330,4 +330,5 @@ async def entrypoint(ctx: agents.JobContext) -> None:
 
 
 if __name__ == "__main__":
+    print("Starting TechRound agent server...")
     agents.cli.run_app(server)
