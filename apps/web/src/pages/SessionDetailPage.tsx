@@ -45,7 +45,7 @@ export default function SessionDetailPage() {
 
   if (error) {
     return (
-      <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+      <AppLayout backHref="/app/dashboard" backLabel="Back to dashboard">
         <p className="text-danger">{error}</p>
       </AppLayout>
     );
@@ -53,7 +53,7 @@ export default function SessionDetailPage() {
 
   if (!session) {
     return (
-      <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+      <AppLayout backHref="/app/dashboard" backLabel="Back to dashboard">
         <p className="text-gray-400">Loading…</p>
       </AppLayout>
     );
@@ -71,7 +71,7 @@ export default function SessionDetailPage() {
   ];
 
   return (
-    <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+    <AppLayout backHref="/app/dashboard" backLabel="Back to dashboard">
       <div className="max-w-xl mx-auto">
         <h1 className="text-2xl font-semibold mb-6">Session Details</h1>
 
@@ -92,7 +92,7 @@ export default function SessionDetailPage() {
           {session.status === SessionStatus.Active && (
             <>
               <button
-                onClick={() => navigate(`/sessions/${id}/room`)}
+                onClick={() => navigate(`/app/sessions/${id}/room`)}
                 className="px-5 py-2.5 bg-accent hover:bg-accent-hover text-white rounded-md text-sm font-medium"
               >
                 Join Session

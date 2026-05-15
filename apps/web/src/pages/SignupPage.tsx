@@ -26,7 +26,7 @@ export default function SignupPage() {
     setLoading(true);
     try {
       await api.auth.signup(email, password, name);
-      navigate(`/verify?email=${encodeURIComponent(email)}`);
+      navigate(`/app/verify?email=${encodeURIComponent(email)}`);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong");
     } finally {
@@ -36,7 +36,7 @@ export default function SignupPage() {
 
   return (
     <AuthLayout maxWidth="480px">
-      <div className="text-center font-semibold text-2xl mb-8">Intervue AI</div>
+      <div className="text-center font-semibold text-2xl mb-8">Intervue <span className="text-accent">AI</span></div>
       <form onSubmit={handleSubmit}>
         <div className="mb-5">
           <label className="block text-sm text-gray-400 mb-1.5">Name</label>
@@ -61,7 +61,7 @@ export default function SignupPage() {
           {loading ? "Creating account…" : "Create Account"}
         </button>
       </form>
-      <p className="text-center text-sm text-gray-400 mt-6">Already have an account? <Link to="/login" className="text-accent">Sign in</Link></p>
+      <p className="text-center text-sm text-gray-400 mt-6">Already have an account? <Link to="/app/login" className="text-accent">Sign in</Link></p>
       <p className="text-center text-xs text-muted mt-4">By creating an account, you agree to our <a href="/terms" target="_blank" className="text-gray-400 hover:text-white">Terms</a> and <a href="/privacy" target="_blank" className="text-gray-400 hover:text-white">Privacy Policy</a>.</p>
     </AuthLayout>
   );

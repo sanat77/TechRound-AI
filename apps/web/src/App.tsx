@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./lib/AuthContext.js";
 import { api } from "./lib/api.js";
+import LandingPage from "./pages/LandingPage.js";
 import LoginPage from "./pages/LoginPage.js";
 import SignupPage from "./pages/SignupPage.js";
 import VerifyPendingPage from "./pages/VerifyPendingPage.js";
@@ -21,7 +22,7 @@ import RootGate from "./pages/RootGate.js";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/app/login" replace />;
   return <>{children}</>;
 }
 
@@ -31,7 +32,17 @@ function RequireSubscription({ children }: { children: React.ReactNode }) {
     api.subscriptions.getActive().then(() => setStatus("active")).catch(() => setStatus("none"));
   }, []);
   if (status === "loading") return null;
-  if (status === "none") return <Navigate to="/select-plan" replace />;
+  if (status === "none") return <Navigate to="/app/select-plan" replace />;
+  return <>{children}</>;
+}
+
+function RequireNoSubscription({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<"loading" | "active" | "none">("loading");
+  useEffect(() => {
+    api.subscriptions.getActive().then(() => setStatus("active")).catch(() => setStatus("none"));
+  }, []);
+  if (status === "loading") return null;
+  if (status === "active") return <Navigate to="/app/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -41,24 +52,27 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           {/* Public */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/verify" element={<VerifyPendingPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
 
+          {/* Auth */}
+          <Route path="/app/login" element={<LoginPage />} />
+          <Route path="/app/signup" element={<SignupPage />} />
+          <Route path="/app/verify" element={<VerifyPendingPage />} />
+          <Route path="/app/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/app/reset-password" element={<ResetPasswordPage />} />
+
           {/* Protected */}
-          <Route path="/" element={<RequireAuth><RootGate /></RequireAuth>} />
-          <Route path="/select-plan" element={<RequireAuth><SelectPlanPage /></RequireAuth>} />
-          <Route path="/dashboard" element={<RequireAuth><RequireSubscription><DashboardPage /></RequireSubscription></RequireAuth>} />
-          <Route path="/profile" element={<RequireAuth><RequireSubscription><ProfilePage /></RequireSubscription></RequireAuth>} />
-          <Route path="/settings" element={<RequireAuth><RequireSubscription><SettingsPage /></RequireSubscription></RequireAuth>} />
-          <Route path="/change-plan" element={<RequireAuth><RequireSubscription><ChangePlanPage /></RequireSubscription></RequireAuth>} />
-          <Route path="/setup" element={<RequireAuth><RequireSubscription><SetupPage /></RequireSubscription></RequireAuth>} />
-          <Route path="/sessions/:id/room" element={<RequireAuth><RequireSubscription><InterviewRoomPage /></RequireSubscription></RequireAuth>} />
-          <Route path="/sessions/:id" element={<RequireAuth><RequireSubscription><SessionDetailPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app" element={<RequireAuth><RootGate /></RequireAuth>} />
+          <Route path="/app/select-plan" element={<RequireAuth><RequireNoSubscription><SelectPlanPage /></RequireNoSubscription></RequireAuth>} />
+          <Route path="/app/dashboard" element={<RequireAuth><RequireSubscription><DashboardPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/profile" element={<RequireAuth><RequireSubscription><ProfilePage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/settings" element={<RequireAuth><RequireSubscription><SettingsPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/change-plan" element={<RequireAuth><RequireSubscription><ChangePlanPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/setup" element={<RequireAuth><RequireSubscription><SetupPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/sessions/:id/room" element={<RequireAuth><RequireSubscription><InterviewRoomPage /></RequireSubscription></RequireAuth>} />
+          <Route path="/app/sessions/:id" element={<RequireAuth><RequireSubscription><SessionDetailPage /></RequireSubscription></RequireAuth>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../components/layout/Footer.js";
+import { Logo } from "../components/layout/Logo.js";
 import { PlanPanel } from "../components/PlanPanel.js";
 import { PasswordPanel } from "../components/PasswordPanel.js";
 import { BillingPanel } from "../components/BillingPanel.js";
@@ -21,15 +22,15 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen">
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 h-[60px] bg-card border-b border-border px-6 flex items-center justify-between z-10">
-        <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">Intervue AI</Link>
-        <Link to="/dashboard" className="text-accent text-sm hover:underline">← Back</Link>
+      <nav className="fixed top-0 left-0 right-0 h-16 bg-body/85 backdrop-blur border-b border-border px-6 flex items-center justify-between z-10">
+        <Logo href="/app/dashboard" />
+        <Link to="/app/dashboard" className="text-accent text-sm hover:underline">← Back</Link>
       </nav>
 
       {/* Layout: sidebar + content */}
-      <div className="grid grid-cols-[220px_1fr] min-h-[calc(100vh-60px)] mt-[60px]">
-        {/* Sidebar */}
-        <aside className="bg-card border-r border-border py-6">
+      <div className="flex min-h-[calc(100vh-64px)] mt-16">
+        {/* Sidebar — fixed */}
+        <aside className="fixed top-16 left-0 bottom-0 w-[220px] bg-card border-r border-border py-6 overflow-y-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -45,8 +46,8 @@ export default function SettingsPage() {
           ))}
         </aside>
 
-        {/* Content */}
-        <div className="p-12 max-w-[600px]">
+        {/* Content — scrollable */}
+        <div className="ml-[220px] flex-1 p-12 pb-24 max-w-[600px] overflow-y-auto">
           {activeTab === "plan" && <PlanPanel />}
           {activeTab === "password" && <PasswordPanel />}
           {activeTab === "billing" && <BillingPanel />}

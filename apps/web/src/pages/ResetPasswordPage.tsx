@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
     setLoading(true);
     try {
       await api.auth.confirmResetPassword(email, code.join(""), password);
-      navigate("/login?reset=1");
+      navigate("/app/login?reset=1");
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong");
     } finally {

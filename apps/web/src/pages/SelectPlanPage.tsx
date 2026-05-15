@@ -1,28 +1,17 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { AccountTier, BillingFrequency, TIER_PRICES } from "@techround/shared";
 import { Footer } from "../components/layout/Footer.js";
+import { Logo } from "../components/layout/Logo.js";
 import { PaymentModal } from "../components/PaymentModal.js";
 import { api, ApiRequestError } from "../lib/api.js";
+import { PlanCard, PLAN_DEFS } from "../components/PricingCards.js";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
-interface PlanDef {
-  tier: AccountTier;
-  label: string;
-  credits: string;
-  creditsDetail: string;
-  features: string[];
-  popular?: boolean;
-}
-
-const PLANS: PlanDef[] = [
-  { tier: AccountTier.Free, label: "Free", credits: "2 credits/month (30 min)", creditsDetail: "Up to 30 min each", features: ["AI-powered mock interviews", "Coding & behavioral types", "Basic feedback report"] },
-  { tier: AccountTier.Basic, label: "Basic", credits: "40 credits/month (10 hrs)", creditsDetail: "Up to 45 min each", features: ["Everything in Free", "System design interviews", "Detailed scoring", "Interview history"], popular: true },
-  { tier: AccountTier.Premium, label: "Premium", credits: "Unlimited credits", creditsDetail: "Up to 60 min each", features: ["Everything in Basic", "Priority AI response", "Custom topic selection", "Exportable reports"] },
-];
+const TIER_MAP = { free: AccountTier.Free, basic: AccountTier.Basic, premium: AccountTier.Premium } as const;
 
 /** Compute the maximum annual savings across paid tiers ($). */
 function computeMaxAnnualSavings(): number {
@@ -57,7 +46,7 @@ export default function SelectPlanPage() {
       setLoading(true);
       try {
         await api.subscriptions.create(selected, frequency);
-        navigate("/dashboard");
+        navigate("/app/dashboard");
       } catch (err) {
         setError(err instanceof ApiRequestError ? err.message : "Failed to create subscription");
       } finally {
@@ -71,17 +60,17 @@ export default function SelectPlanPage() {
   async function handlePayment(paymentMethodId: string, nickname: string, _setAsDefault: boolean) {
     await api.paymentMethods.add(paymentMethodId, nickname || undefined);
     await api.subscriptions.create(selected, frequency, paymentMethodId);
-    navigate("/dashboard");
+    navigate("/app/dashboard");
   }
 
   return (
     <Elements stripe={stripePromise}>
-      <div className="min-h-screen pb-16">
-        <nav className="fixed top-0 left-0 right-0 h-[60px] bg-card border-b border-border px-6 flex items-center z-10">
-          <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">Intervue AI</Link>
+      <div className="min-h-screen pb-24">
+        <nav className="fixed top-0 left-0 right-0 h-16 bg-body/85 backdrop-blur border-b border-border px-6 flex items-center z-10">
+          <Logo href="/app/dashboard" />
         </nav>
 
-        <main className="max-w-[1000px] mx-auto px-6 pt-[108px] text-center">
+        <main className="max-w-6xl mx-auto px-6 pt-24 text-center">
           <h1 className="text-3xl font-bold mb-8">Choose your plan</h1>
 
           {/* Frequency toggle */}
@@ -105,58 +94,27 @@ export default function SelectPlanPage() {
 
           {error && <p className="text-sm text-danger mb-6">{error}</p>}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left max-w-[900px] mx-auto">
-            {PLANS.map((plan) => {
-              const price = TIER_PRICES[plan.tier][frequency];
-              const isSelected = plan.tier === selected;
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left max-w-6xl mx-auto">
+            {PLAN_DEFS.map((plan) => {
+              const tier = TIER_MAP[plan.id as keyof typeof TIER_MAP];
+              const price = TIER_PRICES[tier][frequency];
+              const isSelected = tier === selected;
               return (
-                <div
-                  key={plan.tier}
-                  className={`relative bg-card border rounded-xl p-8 flex flex-col transition-colors ${
-                    isSelected ? "border-accent" : "border-border"
-                  }`}
-                >
-                  {plan.popular && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-accent text-white text-xs font-semibold px-3 py-1 rounded-full">
-                      Most Popular
-                    </span>
-                  )}
-                  <p className="text-base font-semibold text-muted mb-2">{plan.label}</p>
-                  <p className="text-3xl font-bold mb-1">
-                    {price === 0 ? "Free" : `$${(price / 100).toFixed(0)}`}
-                    {price > 0 && (
-                      <span className="text-sm text-muted font-normal">
-                        /{frequency === BillingFrequency.Monthly ? "mo" : "yr"}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-sm text-accent font-medium mb-0.5">{plan.credits}</p>
-                  <p className="text-xs text-muted mb-6">{plan.creditsDetail}</p>
-                  <ul className="flex-1 mb-6 space-y-1.5">
-                    {plan.features.map((f) => (
-                      <li key={f} className="text-sm text-gray-300 pl-5 relative before:content-['✓'] before:absolute before:left-0 before:text-accent">
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    onClick={() => setSelected(plan.tier)}
-                    className={`w-full p-3 rounded-md text-sm font-medium transition-colors ${
-                      isSelected
-                        ? "bg-accent text-white cursor-default"
-                        : "border border-border text-white hover:bg-border"
-                    }`}
-                  >
-                    {isSelected ? "Selected" : "Select"}
-                  </button>
-                </div>
+                <PlanCard
+                  key={plan.id}
+                  plan={plan}
+                  price={price === 0 ? "Free" : `$${(price / 100).toFixed(0)}`}
+                  priceSuffix={price === 0 ? "forever" : `/${frequency === BillingFrequency.Monthly ? "mo" : "yr"}`}
+                  selected={isSelected}
+                  onSelect={() => setSelected(tier)}
+                />
               );
             })}
           </div>
 
           <p className="text-xs text-muted text-center mt-4">1 credit = 15 minutes of interview time · All prices in USD</p>
 
-          <div className="mt-10 flex justify-end max-w-[900px] mx-auto">
+          <div className="mt-10 flex justify-end max-w-6xl mx-auto">
             <button
               onClick={handleConfirm}
               disabled={loading}
@@ -171,7 +129,7 @@ export default function SelectPlanPage() {
 
         <PaymentModal
           open={showPayment}
-          tierLabel={PLANS.find((p) => p.tier === selected)?.label ?? ""}
+          tierLabel={PLAN_DEFS.find((p) => TIER_MAP[p.id as keyof typeof TIER_MAP] === selected)?.name ?? ""}
           frequencyLabel={frequency === BillingFrequency.Monthly ? "Monthly" : "Annual"}
           amountLabel={formatPrice(selectedPrice, frequency)}
           onClose={() => setShowPayment(false)}

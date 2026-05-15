@@ -29,8 +29,8 @@ export default function ForgotPasswordPage() {
       <AuthLayout>
         <h1 className="text-2xl font-semibold mb-2">Check your email</h1>
         <p className="text-sm text-gray-400 mb-6">If an account exists for <strong className="text-white">{email}</strong>, we sent a reset code.</p>
-        <button onClick={() => navigate(`/reset-password?email=${encodeURIComponent(email)}`)} className="w-full p-3 bg-accent hover:bg-accent-hover text-white rounded-lg text-sm font-medium">Enter reset code</button>
-        <Link to="/login" className="block text-center text-sm text-muted mt-5 hover:text-white">← Back to sign in</Link>
+        <button onClick={() => navigate(`/app/reset-password?email=${encodeURIComponent(email)}`)} className="w-full p-3 bg-accent hover:bg-accent-hover text-white rounded-lg text-sm font-medium">Enter reset code</button>
+        <Link to="/app/login" className="block text-center text-sm text-muted mt-5 hover:text-white">← Back to sign in</Link>
       </AuthLayout>
     );
   }
@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
           {loading ? "Sending…" : "Send Reset Code"}
         </button>
       </form>
-      <Link to="/login" className="block text-center text-sm text-muted mt-5 hover:text-white">← Back to sign in</Link>
+      <Link to="/app/login" className="block text-center text-sm text-muted mt-5 hover:text-white">← Back to sign in</Link>
     </AuthLayout>
   );
 }

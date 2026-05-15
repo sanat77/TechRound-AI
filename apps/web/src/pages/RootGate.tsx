@@ -14,10 +14,10 @@ export default function RootGate() {
   const [destination, setDestination] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) { setDestination("/login"); return; }
+    if (!user) { setDestination("/app/login"); return; }
     api.subscriptions.getActive()
-      .then(() => setDestination("/dashboard"))
-      .catch(() => setDestination("/select-plan"));
+      .then(() => setDestination("/app/dashboard"))
+      .catch(() => setDestination("/app/select-plan"));
   }, [user]);
 
   if (!destination) return <div className="min-h-screen flex items-center justify-center text-muted text-sm">Loading…</div>;
