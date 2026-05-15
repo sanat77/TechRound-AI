@@ -51,7 +51,7 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>6. Subscription Billing</h2>
-        <p style={pStyle}>Paid tiers: Basic ($24/month) and Premium ($45/month), with monthly or annual billing. Subscriptions auto-renew unless cancelled before the billing cycle ends.</p>
+        <p style={pStyle}>Paid tiers: Basic ($24/month) and Premium ($45/month), with monthly or annual billing. All prices are in USD. Subscriptions auto-renew unless cancelled before the billing cycle ends.</p>
         <p style={pStyle}>Payment processing is handled by Stripe. We do not store your full credit card number.</p>
       </div>
 

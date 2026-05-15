@@ -154,7 +154,7 @@ export default function SelectPlanPage() {
             })}
           </div>
 
-          <p className="text-xs text-muted text-center mt-4">1 credit = 15 minutes of interview time</p>
+          <p className="text-xs text-muted text-center mt-4">1 credit = 15 minutes of interview time · All prices in USD</p>
 
           <div className="mt-10 flex justify-end max-w-[900px] mx-auto">
             <button

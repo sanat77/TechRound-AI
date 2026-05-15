@@ -137,7 +137,7 @@ export default function ChangePlanPage() {
         })}
       </div>
 
-      <p className="text-xs text-muted text-center mb-6">1 credit = 15 minutes of interview time</p>
+      <p className="text-xs text-muted text-center mb-6">1 credit = 15 minutes of interview time · All prices in USD</p>
 
       {hasChange && preview && (
         <div className="bg-card border border-border rounded-lg p-6 mb-6">
