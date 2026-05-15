@@ -32,7 +32,7 @@ export default function DashboardPage() {
   }, []);
 
   function handleNewInterview() {
-    navigate("/setup");
+    navigate("/app/setup");
   }
 
   return (
@@ -57,7 +57,7 @@ export default function DashboardPage() {
         {sessions.map((s) => (
           <div
             key={s.id}
-            onClick={() => navigate(s.status === SessionStatus.Active ? `/sessions/${s.id}/room` : `/sessions/${s.id}`)}
+            onClick={() => navigate(s.status === SessionStatus.Active ? `/app/sessions/${s.id}/room` : `/app/sessions/${s.id}`)}
             className="bg-card border border-border rounded-lg px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:border-accent/50 transition-colors"
           >
             <div className="flex items-center gap-4 flex-1 min-w-0">

@@ -29,7 +29,7 @@ export default function SetupPage() {
     try {
       const option = TIME_LIMITS[Number(selectedIndex)]!;
       const session = await api.sessions.create(difficulty, option.minutes, option.credits);
-      navigate(`/sessions/${session.id}/room`);
+      navigate(`/app/sessions/${session.id}/room`);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Failed to create session");
     } finally {
@@ -38,7 +38,7 @@ export default function SetupPage() {
   }
 
   return (
-    <AppLayout backHref="/dashboard" backLabel="Back to dashboard">
+    <AppLayout backHref="/app/dashboard" backLabel="Back to dashboard">
       <div className="max-w-md mx-auto">
         <h1 className="text-2xl font-semibold mb-2">Start a Practice Session</h1>
         <p className="text-sm text-muted mb-8">Configure your mock interview settings below.</p>

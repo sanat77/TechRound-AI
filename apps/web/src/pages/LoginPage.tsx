@@ -22,7 +22,7 @@ export default function LoginPage() {
       const result = await api.auth.login(email, password) as { accessToken: string; refreshToken: string; user: { id: string; email: string; name: string } };
       setTokens(result.accessToken, result.refreshToken);
       setUser({ userId: result.user.id, email: result.user.email, name: result.user.name });
-      navigate("/");
+      navigate("/app");
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong");
     } finally {
@@ -32,7 +32,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="text-center font-semibold text-2xl mb-8">Intervue AI</div>
+      <div className="text-center font-semibold text-2xl mb-8">Intervue <span className="text-accent">AI</span></div>
       <form onSubmit={handleSubmit}>
         <label className="block text-sm text-gray-400 mb-1.5">Email</label>
         <input
@@ -57,8 +57,8 @@ export default function LoginPage() {
         </button>
       </form>
       <div className="text-center text-[13px] text-gray-400 space-y-3">
-        <Link to="/forgot-password" className="block text-accent">Forgot password?</Link>
-        <span>Don't have an account? <Link to="/signup" className="text-accent">Sign up</Link></span>
+        <Link to="/app/forgot-password" className="block text-accent">Forgot password?</Link>
+        <span>Don't have an account? <Link to="/app/signup" className="text-accent">Sign up</Link></span>
         <p className="text-xs text-muted">By signing in, you agree to our <a href="/terms" target="_blank" className="text-gray-400 hover:text-white">Terms</a> and <a href="/privacy" target="_blank" className="text-gray-400 hover:text-white">Privacy Policy</a>.</p>
       </div>
     </AuthLayout>

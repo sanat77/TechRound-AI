@@ -28,6 +28,7 @@
 - [ ] Verify Cognito email flows (signup, password reset) with real domain
 - [ ] End-to-end payment test on live Stripe
 - [ ] Favicon + meta tags (title, description, OG image)
+- [ ] Logo for tab (favicon) and landing page
 - [ ] GitHub Actions: CDK deploy to prod (on push to `production`), dev/beta nice-to-have
 
 ---
@@ -43,6 +44,13 @@
 
 ---
 
+## Bugs
+
+- [ ] Payment methods: "MASTERCARD" text overflows container
+- [ ] Footer "Contact" link should open email app (mailto:admin.techroundai@gmail.com)
+- [ ] Strikethrough pricing on plan cards (e.g. ~~$25~~ $14) + "Limited Time Offer" badge
+- [ ] Landing page at "/" + move all app routes under /app prefix (/app/login, /app/signup, /app/dashboard, etc.)
+
 ## Deferred (v1.1+)
 
 - [ ] Code execution engine / Judge0 integration
@@ -56,6 +64,7 @@
 - [ ] Free tier across all agent types
 - [ ] Real user testimonials (collect from early cohort)
 - [ ] CI/CD with manual prod approval
+- [ ] Region-specific payments (reduce Stripe conversion + international card fees)
 
 ---
 

@@ -16,7 +16,7 @@ export function AccountPanel() {
     try {
       await api.users.deleteMe();
       logout();
-      navigate("/login");
+      navigate("/app/login");
     } catch (err: unknown) {
       setError(err instanceof ApiRequestError ? err.message : "Failed to delete account");
     } finally {

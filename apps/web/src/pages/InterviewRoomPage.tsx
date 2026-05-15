@@ -47,7 +47,7 @@ export default function InterviewRoomPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [connection, setConnection] = useState<{ token: string; url: string; roomName: string } | null>(null);
-  const [sessionMeta, setSessionMeta] = useState<{ timeLimit: number; initialElapsed: number } | null>(null);
+  const [sessionMeta, setSessionMeta] = useState<{ timeLimit: number; initialElapsed: number; graceExpired: boolean } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string>(DEFAULT_CODE);
@@ -59,7 +59,8 @@ export default function InterviewRoomPage() {
     Promise.all([api.voice.token(id, agent), api.sessions.get(id)])
       .then(async ([token, session]) => {
         setConnection(token);
-        setSessionMeta({ timeLimit: session.timeLimit, initialElapsed: session.elapsedSeconds ?? 0 });
+        const ageSeconds = (Date.now() - new Date(session.createdAt).getTime()) / 1000;
+        setSessionMeta({ timeLimit: session.timeLimit, initialElapsed: session.elapsedSeconds ?? 0, graceExpired: ageSeconds >= 60 });
         if (session.code) setCode(session.code);
         if (session.languageId) setLanguage(session.languageId);
         if (session.problemId) {
@@ -85,14 +86,14 @@ export default function InterviewRoomPage() {
       code: codeRef.current,
       languageId: languageRef.current,
       elapsedSeconds: Math.round(totalElapsed),
-    }).finally(() => navigate(`/sessions/${id}`));
+    }).finally(() => navigate(`/app/sessions/${id}`));
   }, [id, sessionMeta, navigate]);
 
   if (error) {
     return (
       <main style={{ padding: 32, textAlign: "center" }}>
         <p style={{ color: "red" }}>{error}</p>
-        <button onClick={() => navigate(`/sessions/${id}`)}>← Back to session</button>
+        <button onClick={() => navigate(`/app/sessions/${id}`)}>← Back to session</button>
       </main>
     );
   }
@@ -114,6 +115,7 @@ export default function InterviewRoomPage() {
         sessionId={id!}
         timeLimit={sessionMeta.timeLimit}
         initialElapsed={sessionMeta.initialElapsed}
+        graceExpired={sessionMeta.graceExpired}
         problem={problem}
         code={code}
         language={language}
@@ -130,6 +132,7 @@ interface ActiveRoomProps {
   sessionId: string;
   timeLimit: number;
   initialElapsed: number;
+  graceExpired: boolean;
   problem: Problem | null;
   code: string;
   language: string;
@@ -137,13 +140,13 @@ interface ActiveRoomProps {
   onLanguageChange: (language: string) => void;
 }
 
-function ActiveRoom({ sessionId, timeLimit, initialElapsed, problem, code, language, onCodeChange, onLanguageChange }: ActiveRoomProps) {
+function ActiveRoom({ sessionId, timeLimit, initialElapsed, graceExpired, problem, code, language, onCodeChange, onLanguageChange }: ActiveRoomProps) {
   const navigate = useNavigate();
   const { state: agentState } = useVoiceAssistant();
 
   const joinedAt = useRef(Date.now());
   const [remainingSeconds, setRemainingSeconds] = useState(() => Math.max(0, timeLimit * 60 - initialElapsed));
-  const [graceSecondsLeft, setGraceSecondsLeft] = useState(() => Math.max(0, 60 - initialElapsed));
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState(() => graceExpired ? 0 : Math.max(0, 60 - initialElapsed));
 
   const sendMessage = useSendVoiceMessage();
 
@@ -151,10 +154,10 @@ function ActiveRoom({ sessionId, timeLimit, initialElapsed, problem, code, langu
     const interval = setInterval(() => {
       const elapsedThisVisit = (Date.now() - joinedAt.current) / 1000;
       setRemainingSeconds(Math.max(0, timeLimit * 60 - initialElapsed - elapsedThisVisit));
-      setGraceSecondsLeft(Math.max(0, 60 - initialElapsed - elapsedThisVisit));
+      setGraceSecondsLeft(graceExpired ? 0 : Math.max(0, 60 - initialElapsed - elapsedThisVisit));
       if (timeLimit * 60 - initialElapsed - elapsedThisVisit <= 0) {
         clearInterval(interval);
-        api.sessions.end(sessionId).finally(() => navigate(`/sessions/${sessionId}`));
+        api.sessions.end(sessionId).finally(() => navigate(`/app/sessions/${sessionId}`));
       }
     }, 1000);
     return () => clearInterval(interval);
@@ -190,7 +193,7 @@ function ActiveRoom({ sessionId, timeLimit, initialElapsed, problem, code, langu
 
   const handleCancel = useCallback(async () => {
     await api.sessions.cancel(sessionId);
-    navigate("/dashboard");
+    navigate("/app/dashboard");
   }, [sessionId, navigate]);
 
   return (

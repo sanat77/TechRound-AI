@@ -17,7 +17,7 @@ export default function VerifyPendingPage() {
         const { verified } = await api.auth.status(email);
         if (verified) {
           clearInterval(interval);
-          navigate(`/login?verified=1&email=${encodeURIComponent(email)}`);
+          navigate(`/app/login?verified=1&email=${encodeURIComponent(email)}`);
         }
       } catch { /* retry silently */ }
     }, 3000);
@@ -52,7 +52,7 @@ export default function VerifyPendingPage() {
         {resent && <p className="text-sm text-success mb-4">Verification email resent.</p>}
         {error && <p className="text-sm text-danger mb-4">{error}</p>}
         <button onClick={handleResend} className="text-[13px] text-accent hover:underline">Resend verification link</button>
-        <Link to="/login" className="block text-sm text-muted mt-4 hover:text-white">← Back to sign in</Link>
+        <Link to="/app/login" className="block text-sm text-muted mt-4 hover:text-white">← Back to sign in</Link>
       </div>
     </AuthLayout>
   );

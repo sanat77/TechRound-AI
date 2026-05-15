@@ -72,7 +72,7 @@ export function PlanPanel() {
         </div>
       )}
 
-      <Link to="/change-plan" className="text-sm text-accent hover:underline">Change plan or billing cycle →</Link>
+      <Link to="/app/change-plan" className="text-sm text-accent hover:underline">Change plan or billing cycle →</Link>
     </div>
   );
 }

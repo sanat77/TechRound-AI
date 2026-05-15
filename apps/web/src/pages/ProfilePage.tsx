@@ -37,19 +37,19 @@ export default function ProfilePage() {
 
   function handleCancel() {
     setName(originalName);
-    navigate("/dashboard");
+    navigate("/app/dashboard");
   }
 
   if (loading) {
     return (
-      <AppLayout maxWidth="560px" backHref="/dashboard" backLabel="Back">
+      <AppLayout maxWidth="560px" backHref="/app/dashboard" backLabel="Back">
         <p className="text-gray-400">Loading…</p>
       </AppLayout>
     );
   }
 
   return (
-    <AppLayout maxWidth="560px" backHref="/dashboard" backLabel="Back">
+    <AppLayout maxWidth="560px" backHref="/app/dashboard" backLabel="Back">
       <h1 className="text-2xl font-semibold mb-8">Profile</h1>
 
       <div className="flex items-center gap-5 mb-8">
