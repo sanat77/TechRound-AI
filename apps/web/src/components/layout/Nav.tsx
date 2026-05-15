@@ -32,7 +32,7 @@ export function Nav() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 h-[60px] bg-card border-b border-border px-6 flex items-center justify-between z-10">
-      <span className="font-semibold text-lg cursor-pointer" onClick={() => navigate("/dashboard")}>TechRound AI</span>
+      <span className="font-semibold text-lg cursor-pointer" onClick={() => navigate("/dashboard")}>Intervue AI</span>
       <div className="relative" ref={menuRef}>
         <div
           className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-[13px] font-semibold cursor-pointer"

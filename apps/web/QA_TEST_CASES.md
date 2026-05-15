@@ -1,4 +1,4 @@
-# QA Test Cases — TechRound AI Web Frontend
+# QA Test Cases — Intervue AI Web Frontend
 
 > Generated from code analysis. Covers every branch, state, and edge case.
 
@@ -371,7 +371,7 @@
 
 ## SettingsPage
 
-- [ ] TC-SET-001: Page renders with nav bar containing "TechRound AI" link to /dashboard and "← Back" link
+- [ ] TC-SET-001: Page renders with nav bar containing "Intervue AI" link to /dashboard and "← Back" link
 - [ ] TC-SET-002: Sidebar displays all four tabs: "Plan & Subscription", "Change Password", "Payment Methods", "Account"
 - [ ] TC-SET-003: Default active tab is "Plan & Subscription" (PlanPanel rendered on load)
 - [ ] TC-SET-004: Clicking "Change Password" tab switches content to PasswordPanel
@@ -504,7 +504,7 @@
 
 ## Nav
 
-- [ ] TC-NAV-001: Renders "TechRound AI" brand text linking to /dashboard
+- [ ] TC-NAV-001: Renders "Intervue AI" brand text linking to /dashboard
 - [ ] TC-NAV-002: Renders avatar circle with first letter of user's name (uppercase)
 - [ ] TC-NAV-003: Falls back to first letter of email if name is null/undefined
 - [ ] TC-NAV-004: Falls back to "U" if both name and email are null/undefined

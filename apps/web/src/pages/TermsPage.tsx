@@ -12,17 +12,17 @@ export default function TermsPage() {
       <h1 style={{ fontSize: 28, fontWeight: 700, color: "#f8fafc", marginBottom: 8 }}>Terms of Service</h1>
       <p style={{ ...pStyle, fontSize: 13, color: "#64748b" }}><strong>Last Updated:</strong> May 13, 2026</p>
 
-      <p style={pStyle}>These Terms of Service ("Terms") govern your access to and use of TechRound AI, a browser-based mock coding interview platform available at <a href="https://techround.ai" style={linkStyle}>techround.ai</a>. By creating an account, purchasing a subscription, or using the service, you agree to these Terms.</p>
+      <p style={pStyle}>These Terms of Service ("Terms") govern your access to and use of Intervue AI, a browser-based mock coding interview platform available at <a href="https://useintervue.app" style={linkStyle}>useintervue.app</a>. By creating an account, purchasing a subscription, or using the service, you agree to these Terms.</p>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>1. Service Overview</h2>
-        <p style={pStyle}>TechRound AI provides voice-based AI mock coding interviews for practice and interview preparation. During sessions, an AI interviewer asks coding questions, responds to your spoken answers, and observes code you write in real time.</p>
-        <p style={{ ...pStyle, fontWeight: 600, color: "#f1f5f9" }}>TechRound AI is a preparation tool only. It is not intended to facilitate cheating, deception, or unauthorized assistance in real interviews, assessments, exams, or employment processes.</p>
+        <p style={pStyle}>Intervue AI provides voice-based AI mock coding interviews for practice and interview preparation. During sessions, an AI interviewer asks coding questions, responds to your spoken answers, and observes code you write in real time.</p>
+        <p style={{ ...pStyle, fontWeight: 600, color: "#f1f5f9" }}>Intervue AI is a preparation tool only. It is not intended to facilitate cheating, deception, or unauthorized assistance in real interviews, assessments, exams, or employment processes.</p>
       </div>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>2. Eligibility</h2>
-        <p style={pStyle}>You must be at least 18 years old and legally able to enter into a binding contract. By using TechRound AI, you represent that you meet these requirements.</p>
+        <p style={pStyle}>You must be at least 18 years old and legally able to enter into a binding contract. By using Intervue AI, you represent that you meet these requirements.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -32,7 +32,7 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>4. Acceptable Use</h2>
-        <p style={pStyle}>You agree to use TechRound AI only for lawful interview practice. You may not:</p>
+        <p style={pStyle}>You agree to use Intervue AI only for lawful interview practice. You may not:</p>
         <ul style={ulStyle}>
           <li style={liStyle}>Use the platform to assist with live or actual interviews in a dishonest way</li>
           <li style={liStyle}>Record, scrape, redistribute, or commercially exploit AI interviewer responses or platform content</li>
@@ -62,7 +62,7 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>8. Intellectual Property</h2>
-        <p style={pStyle}>The service, including software, branding, question formats, and prompts, is owned by TechRound AI or its licensors. We grant you a limited, non-exclusive, revocable right to use the service for personal interview preparation.</p>
+        <p style={pStyle}>The service, including software, branding, question formats, and prompts, is owned by Intervue AI or its licensors. We grant you a limited, non-exclusive, revocable right to use the service for personal interview preparation.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -72,7 +72,7 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>10. Third-Party Services</h2>
-        <p style={pStyle}>TechRound AI relies on third-party providers (Amazon Cognito, Stripe, OpenAI, LiveKit, AWS, MongoDB Atlas). We are not responsible for third-party outages but will use reasonable efforts to maintain reliability.</p>
+        <p style={pStyle}>Intervue AI relies on third-party providers (Amazon Cognito, Stripe, OpenAI, LiveKit, AWS, MongoDB Atlas). We are not responsible for third-party outages but will use reasonable efforts to maintain reliability.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -97,17 +97,17 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>15. Limitation of Liability</h2>
-        <p style={capsStyle}>To the maximum extent permitted by law, TechRound AI will not be liable for any indirect, incidental, special, consequential, or punitive damages. Our total liability will not exceed the greater of: (a) the amount you paid us in the 12 months before the claim, or (b) $100 USD.</p>
+        <p style={capsStyle}>To the maximum extent permitted by law, Intervue AI will not be liable for any indirect, incidental, special, consequential, or punitive damages. Our total liability will not exceed the greater of: (a) the amount you paid us in the 12 months before the claim, or (b) $100 USD.</p>
       </div>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>16. Indemnification</h2>
-        <p style={pStyle}>You agree to indemnify TechRound AI from claims arising out of your misuse of the service, your content, or your violation of these Terms or any law.</p>
+        <p style={pStyle}>You agree to indemnify Intervue AI from claims arising out of your misuse of the service, your content, or your violation of these Terms or any law.</p>
       </div>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>17. Dispute Resolution</h2>
-        <p style={pStyle}>Contact us at <a href="mailto:support@techround.ai" style={linkStyle}>support@techround.ai</a> to resolve disputes informally first. Except for small claims, disputes will be resolved by binding individual arbitration. You waive any right to a jury trial or class action to the extent permitted by law.</p>
+        <p style={pStyle}>Contact us at <a href="mailto:admin.techroundai@gmail.com" style={linkStyle}>admin.techroundai@gmail.com</a> to resolve disputes informally first. Except for small claims, disputes will be resolved by binding individual arbitration. You waive any right to a jury trial or class action to the extent permitted by law.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -122,7 +122,7 @@ export default function TermsPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>20. Contact</h2>
-        <p style={pStyle}>Questions: <a href="mailto:support@techround.ai" style={linkStyle}>support@techround.ai</a></p>
+        <p style={pStyle}>Questions: <a href="mailto:admin.techroundai@gmail.com" style={linkStyle}>admin.techroundai@gmail.com</a></p>
       </div>
     </main>
   );

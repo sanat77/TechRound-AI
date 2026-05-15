@@ -32,7 +32,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="text-center font-semibold text-2xl mb-8">TechRound AI</div>
+      <div className="text-center font-semibold text-2xl mb-8">Intervue AI</div>
       <form onSubmit={handleSubmit}>
         <label className="block text-sm text-gray-400 mb-1.5">Email</label>
         <input

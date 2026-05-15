@@ -78,7 +78,7 @@ export default function SelectPlanPage() {
     <Elements stripe={stripePromise}>
       <div className="min-h-screen pb-16">
         <nav className="fixed top-0 left-0 right-0 h-[60px] bg-card border-b border-border px-6 flex items-center z-10">
-          <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">TechRound AI</Link>
+          <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">Intervue AI</Link>
         </nav>
 
         <main className="max-w-[1000px] mx-auto px-6 pt-[108px] text-center">

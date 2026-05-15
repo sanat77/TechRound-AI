@@ -1,4 +1,4 @@
-# TechRound AI
+# Intervue AI
 
 A browser-based mock coding interview platform for **practice and preparation**.
 

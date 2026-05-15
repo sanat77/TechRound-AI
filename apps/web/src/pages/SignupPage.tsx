@@ -36,7 +36,7 @@ export default function SignupPage() {
 
   return (
     <AuthLayout maxWidth="480px">
-      <div className="text-center font-semibold text-2xl mb-8">TechRound AI</div>
+      <div className="text-center font-semibold text-2xl mb-8">Intervue AI</div>
       <form onSubmit={handleSubmit}>
         <div className="mb-5">
           <label className="block text-sm text-gray-400 mb-1.5">Name</label>
