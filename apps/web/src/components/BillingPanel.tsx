@@ -53,7 +53,7 @@ export function BillingPanel() {
             {cards.map((card) => (
               <div key={card.id} className="flex justify-between items-center p-3 bg-body border border-border rounded-lg">
                 <div className="flex items-center gap-3">
-                  <span className="w-9 h-6 bg-border rounded flex items-center justify-center text-[10px] text-muted uppercase">{card.brand}</span>
+                  <span className="px-2 h-6 bg-border rounded flex items-center justify-center text-[10px] text-muted uppercase whitespace-nowrap">{card.brand}</span>
                   <div>
                     <p className="text-[13px] font-medium">
                       {card.nickname ? card.nickname : `•••• ${card.last4}`}

@@ -18,17 +18,11 @@
 
 ## Pre-Launch Checklist (before going live)
 
-- [ ] Buy domain (useintervue.app) + DNS/SSL → Render
-- [ ] Point prod API to domain, set in env vars + CORS
-- [ ] Activate Stripe live mode — get prod pk + sk, update prod API/web env vars
-- [ ] Set up support email (admin.techroundai@gmail.com via SES or Google Workspace)
 - [ ] Stripe webhook endpoint (invoice.payment_failed, subscription.deleted → downgrade accounts)
 - [ ] Rate limiting on auth endpoints (brute-force protection)
-- [ ] Add Contact page once email is live
 - [ ] Verify Cognito email flows (signup, password reset) with real domain
-- [ ] End-to-end payment test on live Stripe
-- [ ] Favicon + meta tags (title, description, OG image)
-- [ ] Logo for tab (favicon) and landing page
+- [ ] End-to-end payment test on live Stripe (blocked by Stripe review — 2-3 days)
+- [ ] Logo for landing page (replace SVG favicon placeholder with real logo)
 - [ ] GitHub Actions: CDK deploy to prod (on push to `production`), dev/beta nice-to-have
 
 ---
@@ -46,10 +40,7 @@
 
 ## Bugs
 
-- [ ] Payment methods: "MASTERCARD" text overflows container
-- [ ] Footer "Contact" link should open email app (mailto:admin.techroundai@gmail.com)
 - [ ] Strikethrough pricing on plan cards (e.g. ~~$25~~ $14) + "Limited Time Offer" badge
-- [ ] Landing page at "/" + move all app routes under /app prefix (/app/login, /app/signup, /app/dashboard, etc.)
 
 ## Deferred (v1.1+)
 
