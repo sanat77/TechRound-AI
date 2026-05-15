@@ -12,16 +12,16 @@ export default function PrivacyPolicyPage() {
       <h1 style={{ fontSize: 28, fontWeight: 700, color: "#f8fafc", marginBottom: 8 }}>Privacy Policy</h1>
       <p style={{ ...pStyle, fontSize: 13, color: "#64748b" }}><strong>Last Updated:</strong> May 13, 2026</p>
 
-      <p style={pStyle}>TechRound AI ("TechRound AI," "we," "our," or "us") provides a browser-based mock coding interview platform designed for interview practice and preparation. This Privacy Policy explains how we collect, use, disclose, retain, and protect personal information when you use <a href="https://techround.ai" style={linkStyle}>techround.ai</a> or any related services.</p>
+      <p style={pStyle}>Intervue AI ("Intervue AI," "we," "our," or "us") provides a browser-based mock coding interview platform designed for interview practice and preparation. This Privacy Policy explains how we collect, use, disclose, retain, and protect personal information when you use <a href="https://useintervue.app" style={linkStyle}>useintervue.app</a> or any related services.</p>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>1. Scope</h2>
-        <p style={pStyle}>This Privacy Policy applies to our website, applications, voice-based AI interview sessions, subscriptions, and related support services. By using TechRound AI, you acknowledge the practices described in this Privacy Policy.</p>
+        <p style={pStyle}>This Privacy Policy applies to our website, applications, voice-based AI interview sessions, subscriptions, and related support services. By using Intervue AI, you acknowledge the practices described in this Privacy Policy.</p>
       </div>
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>2. Who This Service Is For</h2>
-        <p style={pStyle}>TechRound AI is intended for adults age 18 and older who are preparing for software engineering interviews. Our service is not directed to children under 18, and we do not knowingly collect personal information from anyone under 18.</p>
+        <p style={pStyle}>Intervue AI is intended for adults age 18 and older who are preparing for software engineering interviews. Our service is not directed to children under 18, and we do not knowingly collect personal information from anyone under 18.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           <li style={liStyle}>Withdraw consent where processing is based on consent</li>
           <li style={liStyle}>Manage or cancel your subscription at any time</li>
         </ul>
-        <p style={pStyle}>Contact <a href="mailto:support@techround.ai" style={linkStyle}>support@techround.ai</a> to exercise these rights.</p>
+        <p style={pStyle}>Contact <a href="mailto:admin.techroundai@gmail.com" style={linkStyle}>admin.techroundai@gmail.com</a> to exercise these rights.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>12. International Users</h2>
-        <p style={pStyle}>TechRound AI is based in the United States. If you access the service from outside the US, your information may be transferred to jurisdictions with different data protection standards.</p>
+        <p style={pStyle}>Intervue AI is based in the United States. If you access the service from outside the US, your information may be transferred to jurisdictions with different data protection standards.</p>
       </div>
 
       <div style={sectionStyle}>
@@ -153,7 +153,7 @@ export default function PrivacyPolicyPage() {
 
       <div style={sectionStyle}>
         <h2 style={h2Style}>16. Contact</h2>
-        <p style={pStyle}>Questions or privacy requests: <a href="mailto:support@techround.ai" style={linkStyle}>support@techround.ai</a></p>
+        <p style={pStyle}>Questions or privacy requests: <a href="mailto:admin.techroundai@gmail.com" style={linkStyle}>admin.techroundai@gmail.com</a></p>
       </div>
     </main>
   );

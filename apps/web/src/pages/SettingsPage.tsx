@@ -22,7 +22,7 @@ export default function SettingsPage() {
     <div className="min-h-screen">
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 h-[60px] bg-card border-b border-border px-6 flex items-center justify-between z-10">
-        <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">TechRound AI</Link>
+        <Link to="/dashboard" className="font-semibold text-lg hover:text-accent">Intervue AI</Link>
         <Link to="/dashboard" className="text-accent text-sm hover:underline">← Back</Link>
       </nav>
 

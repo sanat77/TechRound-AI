@@ -1,5 +1,5 @@
 """
-TechRound voice agent entrypoint.
+Intervue voice agent entrypoint.
 
 Flow:
   1. Connect to a LiveKit room. Room metadata carries
@@ -330,5 +330,5 @@ async def entrypoint(ctx: agents.JobContext) -> None:
 
 
 if __name__ == "__main__":
-    print("Starting TechRound agent server...")
+    print("Starting Intervue agent server...")
     agents.cli.run_app(server)

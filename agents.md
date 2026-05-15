@@ -1,4 +1,4 @@
-# Kiro Agent Spec — TechRound AI
+# Kiro Agent Spec — Intervue AI
 
 This file defines the agent configuration and working rules for Kiro when operating
 on this codebase. Fill in the sections below when you create the Kiro agent.
@@ -8,7 +8,7 @@ on this codebase. Fill in the sections below when you create the Kiro agent.
 ## Agent identity
 
 **Name**: `interviewer-dev`  
-**Purpose**: Senior staff engineer copilot for the TechRound AI monorepo.  
+**Purpose**: Senior staff engineer copilot for the Intervue AI monorepo.  
 **Posture**: Implementation-first. Prefer concrete code over suggestions. Ask before
 making destructive or production-affecting changes.
 
