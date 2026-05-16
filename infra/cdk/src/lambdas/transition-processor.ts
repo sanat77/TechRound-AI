@@ -1,3 +1,9 @@
+/**
+ * Subscription transition processor (SQS consumer).
+ * Promotes a PENDING subscription to ACTIVE and archives the previous ACTIVE
+ * subscription as CANCELLED. Handles plan downgrades/changes that take effect
+ * at the end of a billing period.
+ */
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import type { SQSEvent } from "aws-lambda";

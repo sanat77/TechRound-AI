@@ -1,3 +1,9 @@
+/**
+ * Billing processor (SQS consumer).
+ * Charges the user for their subscription renewal via the API. On success,
+ * advances billing dates by one period. On failure, marks the subscription
+ * PAST_DUE and retries up to 3 times before cancelling and falling back to FREE.
+ */
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";

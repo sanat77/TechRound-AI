@@ -1,3 +1,9 @@
+/**
+ * Subscription audit logger (DynamoDB Streams consumer).
+ * Writes an immutable audit trail entry for every change to the subscriptions
+ * table — upgrades, downgrades, renewals, cancellations, payment failures, etc.
+ * Entries have a 3-year TTL.
+ */
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import type { DynamoDBStreamEvent, AttributeValue } from "aws-lambda";

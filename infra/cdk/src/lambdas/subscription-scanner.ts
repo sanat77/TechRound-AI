@@ -1,3 +1,9 @@
+/**
+ * Daily subscription scanner (scheduled via EventBridge).
+ * Scans for subscriptions due for action today and enqueues them:
+ *  - PENDING subs whose startDate has arrived → transition queue (plan changes)
+ *  - ACTIVE/PAST_DUE subs whose nextBillingDate has arrived → billing queue (charge)
+ */
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
