@@ -4,6 +4,7 @@ import { CognitoConstruct } from "./constructs/cognito";
 import { DynamoConstruct } from "./constructs/dynamo";
 import { S3Construct } from "./constructs/s3";
 import { ApiRenderUser } from "./constructs/api-render-user";
+import { GitHubOidcDeploy } from "./constructs/github-oidc-deploy";
 import { SubscriptionScheduler } from "./constructs/subscription-scheduler";
 
 export interface TechRoundStackProps extends cdk.StackProps {
@@ -52,6 +53,14 @@ export class TechRoundStack extends cdk.Stack {
     });
 
     // ── Outputs (consumed by API env vars) ───────────────────────────────────
+
+    // ── GitHub Actions OIDC deploy role ──────────────────────────────────────
+    new GitHubOidcDeploy(this, "GitHubDeploy", {
+      stage,
+      repo: "sanat77/TechRound-AI",
+      branch: stage === "prod" ? "production" : "main",
+    });
+
     new cdk.CfnOutput(this, "UserPoolId", {
       value: cognito.userPool.userPoolId,
       exportName: `TechRound-${stage}-UserPoolId`,
