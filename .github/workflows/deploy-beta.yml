@@ -27,3 +27,5 @@ jobs:
         working-directory: infra/cdk
       - run: pnpm cdk deploy --require-approval never
         working-directory: infra/cdk
+        env:
+          AWS_ACCOUNT_ID_BETA: "207262936938"
