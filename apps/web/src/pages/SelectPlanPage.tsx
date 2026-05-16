@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
-import { AccountTier, BillingFrequency, TIER_PRICES } from "@techround/shared";
+import { AccountTier, BillingFrequency, TIER_PRICES, TIER_PRICES_ORIGINAL } from "@techround/shared";
 import { Footer } from "../components/layout/Footer.js";
 import { Logo } from "../components/layout/Logo.js";
 import { PaymentModal } from "../components/PaymentModal.js";
@@ -98,6 +98,7 @@ export default function SelectPlanPage() {
             {PLAN_DEFS.map((plan) => {
               const tier = TIER_MAP[plan.id as keyof typeof TIER_MAP];
               const price = TIER_PRICES[tier][frequency];
+              const original = TIER_PRICES_ORIGINAL[tier][frequency];
               const isSelected = tier === selected;
               return (
                 <PlanCard
@@ -105,6 +106,7 @@ export default function SelectPlanPage() {
                   plan={plan}
                   price={price === 0 ? "Free" : `$${(price / 100).toFixed(0)}`}
                   priceSuffix={price === 0 ? "forever" : `/${frequency === BillingFrequency.Monthly ? "mo" : "yr"}`}
+                  originalPrice={original > price ? `$${(original / 100).toFixed(0)}` : undefined}
                   selected={isSelected}
                   onSelect={() => setSelected(tier)}
                 />
