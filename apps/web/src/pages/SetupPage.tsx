@@ -45,6 +45,14 @@ export default function SetupPage() {
 
         <form onSubmit={handleStart} className="space-y-6">
           <Dropdown
+            label="Interview Type"
+            placeholder="Select type…"
+            value="coding"
+            options={[{ value: "coding", label: "Coding" }]}
+            onChange={() => {}}
+          />
+
+          <Dropdown
             label="Difficulty"
             placeholder="Select difficulty…"
             value={difficulty}
