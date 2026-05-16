@@ -5,19 +5,19 @@ TIER_CONFIGS = {
         "stt_model": None,  # default openai.STT()
         "llm_model": "gpt-4.1-mini",
         "tts_voice": "echo",
-        "tts_speed": 1.1,
+        "tts_speed": 1.0,
     },
     "BASIC": {
         "stt_model": None,
         "llm_model": "gpt-4.1-mini",
         "tts_voice": "echo",
-        "tts_speed": 1.1,
+        "tts_speed": 1.0,
     },
     "PREMIUM": {
         "stt_model": None,
         "llm_model": "gpt-4.1-mini",
         "tts_voice": "echo",
-        "tts_speed": 1.1,
+        "tts_speed": 1.0,
     },
 }
 
