@@ -14,6 +14,7 @@ VOICE_DATA_TOPIC: Final[str] = "code-update"
 # Drives LiveKit VAD endpointing so voice pauses and typing pauses behave the
 # same way.
 RESPONSE_DELAY_SECONDS: Final[float] = 3.0
+RESPONSE_DELAY_MIN_SECONDS: Final[float] = 0.8
 
 # Message type discriminator values, matching the TypeScript union.
 MessageType = Literal["interrupt", "context", "code"]

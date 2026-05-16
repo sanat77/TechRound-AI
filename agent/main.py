@@ -32,6 +32,7 @@ from protocol import (
     MSG_CODE,
     MSG_CONTEXT,
     MSG_INTERRUPT,
+    RESPONSE_DELAY_MIN_SECONDS,
     RESPONSE_DELAY_SECONDS,
     VOICE_DATA_TOPIC,
 )
@@ -70,7 +71,7 @@ def create_session(tier: str = DEFAULT_TIER) -> AgentSession:
         turn_handling=TurnHandlingOptions(
             endpointing={
                 "mode": "dynamic",
-                "min_delay": RESPONSE_DELAY_SECONDS,
+                "min_delay": RESPONSE_DELAY_MIN_SECONDS,
                 "max_delay": RESPONSE_DELAY_SECONDS,
             },
             interruption={
@@ -148,6 +149,7 @@ class SpeechController:
     async def interrupt(self) -> None:
         if self._in_flight():
             assert self._current is not None
+            logger.debug("SpeechController: interrupting current handle (done=%s)", self._current.done)
             self._current.interrupt()
         try:
             await self._session.interrupt(force=True)
@@ -157,8 +159,9 @@ class SpeechController:
 
     def generate_reply(self, *, instructions: Optional[str] = None) -> None:
         if self._in_flight():
-            logger.info("Reply already in-flight, skipping duplicate trigger")
+            logger.info("Reply already in-flight (done=%s), skipping duplicate trigger", self._current.done if self._current else None)
             return
+        logger.info("SpeechController: generating reply (instructions=%s)", "yes" if instructions else "no")
         self._current = (
             self._session.generate_reply(instructions=instructions)
             if instructions is not None
@@ -307,6 +310,11 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     speech = SpeechController(session)
     install_data_channel_handler(ctx, build_handlers(context, speech))
     install_history_persistence(session, agent, session_id, user_id, context)
+
+    def _on_agent_state(event):
+        logger.info("Agent state: %s → %s", event.old_state, event.new_state)
+
+    session.on("agent_state_changed", _on_agent_state)
 
     speech.generate_reply(instructions=greeting)
 
