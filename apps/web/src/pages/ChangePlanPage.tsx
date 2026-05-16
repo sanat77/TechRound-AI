@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
-import { AccountTier, BillingFrequency, TIER_PRICES } from "@techround/shared";
+import { AccountTier, BillingFrequency, TIER_PRICES, TIER_PRICES_ORIGINAL } from "@techround/shared";
 import { AppLayout } from "../components/layout/index.js";
 import { PaymentModal } from "../components/PaymentModal.js";
 import { ConfirmPlanModal } from "../components/ConfirmPlanModal.js";
@@ -118,6 +118,8 @@ export default function ChangePlanPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {PLAN_DEFS.map((plan) => {
           const tier = TIER_MAP[plan.id as keyof typeof TIER_MAP];
+          const price = TIER_PRICES[tier][frequency];
+          const original = TIER_PRICES_ORIGINAL[tier][frequency];
           const isCurrent = tier === currentTier && !freqChanged;
           const isSelected = (tier === selected && selected !== currentTier) || (tier === currentTier && freqChanged && selected === null);
           const hasSelection = selected !== null && selected !== currentTier;
@@ -126,7 +128,8 @@ export default function ChangePlanPage() {
               key={plan.id}
               plan={plan}
               price={formatPrice(tier)}
-              priceSuffix={TIER_PRICES[tier][frequency] === 0 ? "forever" : periodLabel}
+              priceSuffix={price === 0 ? "forever" : periodLabel}
+              originalPrice={original > price ? `$${(original / 100).toFixed(0)}` : undefined}
               selected={isSelected}
               current={isCurrent && !hasSelection}
               onSelect={() => setSelected(tier === currentTier ? null : tier)}

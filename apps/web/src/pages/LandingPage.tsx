@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { AccountTier, BillingFrequency, TIER_PRICES, TIER_PRICES_ORIGINAL } from "@techround/shared";
 import { LandingNav } from "../components/layout/LandingNav.js";
 import { Footer } from "../components/layout/Footer.js";
 import { PlanCard, PLAN_DEFS } from "../components/PricingCards.js";
@@ -75,15 +76,21 @@ export default function LandingPage() {
               <p className="mt-3 text-muted">Cancel anytime. No hidden fees. All prices in USD.</p>
             </div>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {PLAN_DEFS.map((plan) => (
-                <PlanCard
-                  key={plan.id}
-                  plan={plan}
-                  price={plan.id === "free" ? "$0" : plan.id === "basic" ? "$14" : "$45"}
-                  priceSuffix={plan.id === "free" ? "forever" : "/month"}
-                  cta={plan.id === "free" ? "Start Free" : `Get ${plan.name}`}
-                />
-              ))}
+              {PLAN_DEFS.map((plan) => {
+                const tier = plan.id.toUpperCase() as AccountTier;
+                const price = TIER_PRICES[tier][BillingFrequency.Monthly];
+                const original = TIER_PRICES_ORIGINAL[tier][BillingFrequency.Monthly];
+                return (
+                  <PlanCard
+                    key={plan.id}
+                    plan={plan}
+                    price={price === 0 ? "$0" : `$${(price / 100).toFixed(0)}`}
+                    priceSuffix={price === 0 ? "forever" : "/month"}
+                    originalPrice={original > price ? `$${(original / 100).toFixed(0)}` : undefined}
+                    cta={plan.id === "free" ? "Start Free" : `Get ${plan.name}`}
+                  />
+                );
+              })}
             </div>
           </div>
         </section>

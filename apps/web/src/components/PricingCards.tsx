@@ -42,13 +42,14 @@ interface PlanCardProps {
   plan: PlanDef;
   price: string;
   priceSuffix: string;
+  originalPrice?: string | undefined;
   selected?: boolean;
   current?: boolean;
   cta?: string;
   onSelect?: () => void;
 }
 
-export function PlanCard({ plan, price, priceSuffix, selected, current, cta, onSelect }: PlanCardProps) {
+export function PlanCard({ plan, price, priceSuffix, originalPrice, selected, current, cta, onSelect }: PlanCardProps) {
   const isLanding = !onSelect;
 
   const badge = current
@@ -88,8 +89,10 @@ export function PlanCard({ plan, price, priceSuffix, selected, current, cta, onS
       <h3 className="text-lg font-medium">{plan.name}</h3>
       <p className="mt-1 text-sm text-muted">{plan.description}</p>
       <div className="mt-6 flex items-baseline gap-1">
+        {originalPrice && <span className="text-lg text-muted line-through mr-1">{originalPrice}</span>}
         <span className="text-4xl font-semibold">{price}</span>
         <span className="text-sm text-muted">{priceSuffix}</span>
+        {originalPrice && <span className="ml-2 text-xs bg-success/20 text-success px-2 py-0.5 rounded-full font-medium">Limited Time</span>}
       </div>
       <p className="text-sm text-accent font-medium mt-4">{plan.credits}</p>
       <p className="text-xs text-muted mb-2">{plan.creditsDetail}</p>

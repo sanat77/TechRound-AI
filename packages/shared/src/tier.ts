@@ -25,6 +25,13 @@ export const TIER_PRICES: Record<AccountTier, Record<BillingFrequency, number>> 
   [AccountTier.Premium]: { [BillingFrequency.Monthly]: 2700, [BillingFrequency.Annual]: 27000 },
 };
 
+/** Original (pre-launch) prices in cents — shown struck-through in UI */
+export const TIER_PRICES_ORIGINAL: Record<AccountTier, Record<BillingFrequency, number>> = {
+  [AccountTier.Free]: { [BillingFrequency.Monthly]: 0, [BillingFrequency.Annual]: 0 },
+  [AccountTier.Basic]: { [BillingFrequency.Monthly]: 2500, [BillingFrequency.Annual]: 25000 },
+  [AccountTier.Premium]: { [BillingFrequency.Monthly]: 4500, [BillingFrequency.Annual]: 45000 },
+};
+
 export const TIER_RANK: Record<AccountTier, number> = {
   [AccountTier.Free]: 0,
   [AccountTier.Basic]: 1,
