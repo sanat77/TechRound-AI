@@ -28,7 +28,7 @@ export default function LandingPage() {
         {/* Social proof */}
         <section className="border-b border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:gap-6 sm:text-sm sm:px-6">
-            <span>500+ mock interviews completed</span><span className="hidden sm:inline">·</span>
+            <span>100+ mock interviews completed</span><span className="hidden sm:inline">·</span>
             <span>4.8/5 avg rating</span><span className="hidden sm:inline">·</span>
             <span>Used by candidates at FAANG, startups &amp; more</span>
           </div>
