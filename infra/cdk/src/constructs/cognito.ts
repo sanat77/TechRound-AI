@@ -41,8 +41,8 @@ export class CognitoConstruct extends cdk.NestedStack {
       signInAliases: { email: true },
       autoVerify: { email: true },
       userVerification: {
-        emailSubject: "Verify your TechRound AI account",
-        emailBody: "Click the link below to verify your email address.\n\n{##Verify Email##}",
+        emailSubject: "Verify your Intervue AI account",
+        emailBody: "Welcome to Intervue AI!\n\nClick the link below to verify your email and start practicing.\n\n{##Verify Email##}",
         emailStyle: cognito.VerificationEmailStyle.LINK,
       },
       passwordPolicy: {

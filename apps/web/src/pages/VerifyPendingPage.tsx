@@ -1,14 +1,30 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { AuthLayout } from "../components/layout/index.js";
 import { api, ApiRequestError } from "../lib/api.js";
+import { setTokens } from "../lib/auth.js";
+import { useAuth } from "../lib/AuthContext.js";
 
 export default function VerifyPendingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { setUser } = useAuth();
   const [params] = useSearchParams();
   const email = params.get("email") ?? "";
+  const credentials = location.state as { email?: string; password?: string } | null;
   const [resent, setResent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleAutoLogin() {
+    if (!credentials?.password) {
+      navigate(`/app/login?verified=1&email=${encodeURIComponent(email)}`);
+      return;
+    }
+    const result = await api.auth.login(credentials.email ?? email, credentials.password) as { accessToken: string; refreshToken: string; user: { id: string; email: string; name: string } };
+    setTokens(result.accessToken, result.refreshToken);
+    setUser({ userId: result.user.id, email: result.user.email, name: result.user.name });
+    navigate("/app");
+  }
 
   useEffect(() => {
     if (!email) return;
@@ -17,12 +33,12 @@ export default function VerifyPendingPage() {
         const { verified } = await api.auth.status(email);
         if (verified) {
           clearInterval(interval);
-          navigate(`/app/login?verified=1&email=${encodeURIComponent(email)}`);
+          await handleAutoLogin();
         }
       } catch { /* retry silently */ }
     }, 3000);
     return () => clearInterval(interval);
-  }, [email, navigate]);
+  }, [email]);
 
   async function handleResend() {
     setError(null);
