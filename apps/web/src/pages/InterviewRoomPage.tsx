@@ -197,20 +197,20 @@ function ActiveRoom({ sessionId, timeLimit, initialElapsed, graceExpired, proble
   }, [sessionId, navigate]);
 
   return (
-    <main style={{ display: "flex", height: "100vh" }}>
-      {/* Left: Code Editor */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", borderRight: "1px solid #333" }}>
-        <div style={{ padding: "8px 12px", background: "#1e1e1e", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+    <main className="flex flex-col md:flex-row h-screen">
+      {/* Code Editor */}
+      <div className="flex-1 flex flex-col border-b md:border-b-0 md:border-r border-border min-h-0">
+        <div className="px-3 py-2 bg-[#1e1e1e] flex items-center justify-between">
           <select
             value={language}
             onChange={(e) => onLanguageChange(e.target.value)}
-            style={{ background: "#333", color: "#fff", border: "none", padding: "4px 8px", borderRadius: 4 }}
+            className="bg-[#333] text-white border-none px-2 py-1 rounded text-sm"
           >
             {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
           <Timer remainingSeconds={remainingSeconds} />
         </div>
-        <div style={{ flex: 1 }}>
+        <div className="flex-1 min-h-[200px]">
           <Editor
             height="100%"
             language={language}
@@ -222,10 +222,10 @@ function ActiveRoom({ sessionId, timeLimit, initialElapsed, graceExpired, proble
         </div>
       </div>
 
-      {/* Right: Problem + Voice */}
-      <div style={{ width: 380, display: "flex", flexDirection: "column", background: "#1e1e1e" }}>
-        <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
-          {problem ? <ProblemPanel problem={problem} /> : <p style={{ color: "#666", fontSize: 13 }}>Loading problem…</p>}
+      {/* Problem + Voice */}
+      <div className="w-full md:w-[380px] flex flex-col bg-[#1e1e1e] min-h-0">
+        <div className="flex-1 overflow-y-auto p-4">
+          {problem ? <ProblemPanel problem={problem} /> : <p className="text-muted text-[13px]">Loading problem…</p>}
         </div>
         <VoiceControls graceSecondsLeft={graceSecondsLeft} onCancel={handleCancel} />
       </div>
