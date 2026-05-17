@@ -3,10 +3,11 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: write
 
 jobs:
-  merge:
+  promote:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +20,19 @@ jobs:
           git checkout production
           git merge origin/main --no-edit
           git push origin production
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::292914687032:role/github-actions-cdk-deploy-prod
+          aws-region: us-east-1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: infra/cdk
+      - run: pnpm build
+        working-directory: infra/cdk
+      - run: pnpm cdk deploy --require-approval never
+        working-directory: infra/cdk
+        env:
+          AWS_ACCOUNT_ID_PROD: "292914687032"
