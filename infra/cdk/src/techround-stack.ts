@@ -58,7 +58,7 @@ export class TechRoundStack extends cdk.Stack {
     new GitHubOidcDeploy(this, "GitHubDeploy", {
       stage,
       repo: "sanat77/TechRound-AI",
-      branch: stage === "prod" ? "production" : "main",
+      branch: "main",
     });
 
     new cdk.CfnOutput(this, "UserPoolId", {
