@@ -3,6 +3,7 @@ import type { Subscription } from "@techround/shared";
 import type { SubscriptionRepository } from "./subscription.repository.js";
 import type { SessionRepository } from "../sessions/session.repository.js";
 import type { userRepository } from "../users/user.repository.js";
+import { sendEmail, EmailTemplate } from "../../lib/email.js";
 import { BadRequestError, PaymentError, AppError } from "../../lib/errors.js";
 import { stripeService } from "../payments/stripe.service.js";
 
@@ -183,6 +184,13 @@ export function createSubscriptionService(
         ...dates,
       };
       await subRepo.create(sub);
+
+      const user = await userRepo.findByCognitoSub(userId);
+      const emailParams = { name: user?.name ?? email, email, userId, tier, billingFrequency: frequency, nextBillingDate: dates.nextBillingDate };
+      await Promise.all([
+        sendEmail(EmailTemplate.WELCOME, emailParams),
+        sendEmail(EmailTemplate.ADMIN_NEW_SUBSCRIPTION, emailParams),
+      ]);
     },
 
     async checkQuota(userId: string, credits: number): Promise<AccountTier> {

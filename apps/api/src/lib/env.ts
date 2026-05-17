@@ -25,4 +25,5 @@ export const env = {
   MONGO_URI: requireEnv("MONGO_URI"),
   SESSION_BUCKET_NAME: requireEnv("SESSION_BUCKET_NAME"),
   STRIPE_SECRET_KEY: requireEnv("STRIPE_SECRET_KEY"),
+  EMAIL_QUEUE_URL: requireEnv("EMAIL_QUEUE_URL"),
 } as const;

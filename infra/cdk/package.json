@@ -12,9 +12,11 @@
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1045.0",
+    "@types/nodemailer": "^8.0.0",
     "aws-cdk-lib": "2.143.0",
     "constructs": "10.3.0",
-    "dotenv": "16.4.5"
+    "dotenv": "16.4.5",
+    "nodemailer": "^8.0.7"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "3.583.0",
