@@ -22,7 +22,7 @@ export function AppLayout({ children, maxWidth = "800px", backHref, backLabel }:
         <Nav />
       )}
       <div className="overflow-y-auto px-6" style={{ marginTop: 64, height: "calc(100vh - 64px)" }}>
-        <main className="mx-auto py-6 pb-40 md:pb-24" style={{ maxWidth }}>
+        <main className="mx-auto py-6 pb-24" style={{ maxWidth }}>
           {children}
         </main>
       </div>
