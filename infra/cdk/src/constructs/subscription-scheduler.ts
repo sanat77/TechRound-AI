@@ -54,7 +54,7 @@ export class SubscriptionScheduler extends cdk.NestedStack {
     // ── Lambdas ──────────────────────────────────────────────────────────────
     const scanner = new lambda.Function(this, "SubscriptionScanner", {
       functionName: `techround-subscription-scanner-${stage}`,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "subscription-scanner.handler",
       code: lambda.Code.fromAsset(lambdasDir),
       timeout: cdk.Duration.seconds(60),
@@ -67,7 +67,7 @@ export class SubscriptionScheduler extends cdk.NestedStack {
 
     const transitionProcessor = new lambda.Function(this, "TransitionProcessor", {
       functionName: `techround-transition-processor-${stage}`,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "transition-processor.handler",
       code: lambda.Code.fromAsset(lambdasDir),
       timeout: cdk.Duration.seconds(30),
@@ -78,7 +78,7 @@ export class SubscriptionScheduler extends cdk.NestedStack {
 
     const billingProcessor = new lambda.Function(this, "BillingProcessor", {
       functionName: `techround-billing-processor-${stage}`,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "billing-processor.handler",
       code: lambda.Code.fromAsset(lambdasDir),
       timeout: cdk.Duration.seconds(60),

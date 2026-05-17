@@ -60,7 +60,7 @@ export class DynamoConstruct extends cdk.NestedStack {
 
     const auditLambda = new lambda.Function(this, "SubscriptionAuditLambda", {
       functionName: `techround-subscription-audit-${props.stage}`,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "subscription-audit.handler",
       code: lambda.Code.fromAsset(path.resolve(__dirname, "../../dist/lambdas")),
       environment: { AUDIT_TABLE_NAME: this.subscriptionAuditTable.tableName },
