@@ -2,6 +2,9 @@ name: Promote to Prod
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   merge:
     runs-on: ubuntu-latest
