@@ -12,7 +12,7 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, maxWidth = "800px", backHref, backLabel }: AppLayoutProps) {
   return (
-    <div className="min-h-screen">
+    <div className="h-screen overflow-hidden">
       {backHref ? (
         <nav className="fixed top-0 left-0 right-0 h-16 bg-body/85 backdrop-blur border-b border-border px-6 flex items-center justify-between z-10">
           <Logo href="/app/dashboard" />
@@ -21,9 +21,11 @@ export function AppLayout({ children, maxWidth = "800px", backHref, backLabel }:
       ) : (
         <Nav />
       )}
-      <main className="mx-auto px-6 pt-24 pb-24" style={{ maxWidth }}>
-        {children}
-      </main>
+      <div className="overflow-y-auto px-6" style={{ marginTop: 64, height: "calc(100vh - 64px)" }}>
+        <main className="mx-auto py-6 pb-40 md:pb-24" style={{ maxWidth }}>
+          {children}
+        </main>
+      </div>
       <Footer />
     </div>
   );
