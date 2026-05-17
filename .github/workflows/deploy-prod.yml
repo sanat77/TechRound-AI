@@ -2,7 +2,6 @@ name: Deploy Prod
 on:
   push:
     branches: [production]
-    paths: [infra/**]
 
 permissions:
   id-token: write
