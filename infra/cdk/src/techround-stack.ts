@@ -5,6 +5,7 @@ import { DynamoConstruct } from "./constructs/dynamo";
 import { S3Construct } from "./constructs/s3";
 import { ApiRenderUser } from "./constructs/api-render-user";
 import { GitHubOidcDeploy } from "./constructs/github-oidc-deploy";
+import { EmailService } from "./constructs/email-service";
 import { SubscriptionScheduler } from "./constructs/subscription-scheduler";
 
 export interface TechRoundStackProps extends cdk.StackProps {
@@ -29,6 +30,9 @@ export class TechRoundStack extends cdk.Stack {
       usersTable: dynamo.usersTable,
     });
 
+    // ── Email Service (SQS + Lambda) ─────────────────────────────────────────
+    const emailService = new EmailService(this, "EmailService", { stage });
+
     // ── IAM user for the Render-hosted API ───────────────────────────────────
     // Stage-scoped, least-privilege. Access keys are created manually after
     // deploy and pasted into the matching Render service's env vars.
@@ -38,6 +42,7 @@ export class TechRoundStack extends cdk.Stack {
       usersTable: dynamo.usersTable,
       subscriptionsTable: dynamo.subscriptionsTable,
       sessionsBucket: s3.sessionsBucket,
+      emailQueue: emailService.queue,
     });
 
     // ── Subscription Scheduler (EventBridge + SQS + Lambdas) ─────────────────

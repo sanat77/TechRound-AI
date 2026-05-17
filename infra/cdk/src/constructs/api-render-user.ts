@@ -2,6 +2,7 @@ import * as cdk from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as s3 from "aws-cdk-lib/aws-s3";
+import * as sqs from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 
 export interface ApiRenderUserProps {
@@ -10,6 +11,7 @@ export interface ApiRenderUserProps {
   usersTable: dynamodb.Table;
   subscriptionsTable: dynamodb.Table;
   sessionsBucket: s3.Bucket;
+  emailQueue: sqs.Queue;
 }
 
 /**
@@ -41,7 +43,7 @@ export class ApiRenderUser extends Construct {
   constructor(scope: Construct, id: string, props: ApiRenderUserProps) {
     super(scope, id);
 
-    const { stage, sessionsTable, usersTable, subscriptionsTable, sessionsBucket } = props;
+    const { stage, sessionsTable, usersTable, subscriptionsTable, sessionsBucket, emailQueue } = props;
 
     this.user = new iam.User(this, "User", {
       userName: `techround-api-render-${stage}`,
@@ -74,6 +76,9 @@ export class ApiRenderUser extends Construct {
 
     // S3 — read/write conversation history snapshots
     sessionsBucket.grantReadWrite(this.user);
+
+    // SQS — send email messages
+    emailQueue.grantSendMessages(this.user);
 
     // Cognito sign-up/sign-in APIs (SignUp, InitiateAuth, etc.) are
     // unauthenticated and do not require IAM permissions on this user.

@@ -15,6 +15,7 @@
     "@aws-sdk/client-cognito-identity-provider": "3.583.0",
     "@aws-sdk/client-dynamodb": "3.583.0",
     "@aws-sdk/client-s3": "^3.1045.0",
+    "@aws-sdk/client-sqs": "^3.1045.0",
     "@aws-sdk/lib-dynamodb": "3.583.0",
     "@livekit/protocol": "^1.45.8",
     "@techround/shared": "workspace:*",
