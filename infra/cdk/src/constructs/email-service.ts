@@ -41,7 +41,7 @@ export class EmailService extends cdk.NestedStack {
 
     const emailSender = new nodejs.NodejsFunction(this, "EmailSender", {
       functionName: `techround-email-sender-${stage}`,
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_20_X,
       entry: path.join(__dirname, "../lambdas/email-sender.ts"),
       handler: "handler",
       timeout: cdk.Duration.seconds(30),
