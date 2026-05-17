@@ -26,7 +26,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="h-screen overflow-hidden">
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 h-16 bg-body/85 backdrop-blur border-b border-border px-6 flex items-center justify-between z-10">
         <div className="flex items-center gap-3">
@@ -80,7 +80,7 @@ export default function SettingsPage() {
         </aside>
 
         {/* Content */}
-        <div className="md:ml-[220px] flex-1 p-6 md:p-12 pb-24 max-w-[600px] overflow-y-auto">
+        <div className="md:ml-[220px] flex-1 p-6 md:p-12 pb-32 max-w-[600px] overflow-y-auto">
           {activeTab === "plan" && <PlanPanel />}
           {activeTab === "password" && <PasswordPanel />}
           {activeTab === "billing" && <BillingPanel />}
