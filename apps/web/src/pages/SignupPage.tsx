@@ -26,7 +26,7 @@ export default function SignupPage() {
     setLoading(true);
     try {
       await api.auth.signup(email, password, name);
-      navigate(`/app/verify?email=${encodeURIComponent(email)}`);
+      navigate(`/app/verify?email=${encodeURIComponent(email)}`, { state: { email, password } });
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong");
     } finally {
