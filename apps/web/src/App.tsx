@@ -18,6 +18,7 @@ import InterviewRoomPage from "./pages/InterviewRoomPage.js";
 import SessionDetailPage from "./pages/SessionDetailPage.js";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.js";
 import TermsPage from "./pages/TermsPage.js";
+import BlogPage from "./pages/BlogPage.js";
 import RootGate from "./pages/RootGate.js";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/blog" element={<BlogPage />} />
 
           {/* Auth */}
           <Route path="/app/login" element={<LoginPage />} />
